@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Lintel</string>
+    <string name="a11y_label">Lintel Home button</string>
+    <string name="a11y_desc">Opens Lintel when the Home button is pressed instead of the TV\'s own home screen. Only the Home button is acted on, and Back while a camera pop-up is showing. Also presses Start now when the clock is selected for the ambient screensaver, and draws camera pop-ups if you set any up.</string>
+</resources>

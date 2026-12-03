@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo and the name, its letters drawn as strokes: a vector can't hold text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#FF17191D" android:pathData="M0,0h320v180h-320z" />
+    <path android:fillColor="#FFE9E4DA" android:pathData="M26,52h100a4,4 0,0 1,4 4v10a4,4 0,0 1,-4 4h-100a4,4 0,0 1,-4 -4v-10a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#FFE9E4DA" android:pathData="M33,75h13v58h-13z M106,75h13v58h-13z" />
+    <path android:fillColor="#FF5DCAA5" android:pathData="M60,83h32a5,5 0,0 1,5 5v20a5,5 0,0 1,-5 5h-32a5,5 0,0 1,-5 -5v-20a5,5 0,0 1,5 -5z" />
+    <path android:strokeColor="#FFF4F1EA" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M156,70V112H174 M187,87V112 M187,73V74 M201,112V87 M201,95C201,84 222,84 222,95V112 M237,76V103Q237,112 247,112 M231,87H248 M262,99H284C284,83 262,83 262,99C262,113 276,116 284,108 M299,70V112" />
+</vector>
