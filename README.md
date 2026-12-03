@@ -75,11 +75,14 @@ One command, run on a computer with the Portal plugged into it by USB. Nothing n
 
 **macOS or Linux** (Terminal):
 
-    curl -fsSL https://github.com/darksn0ww/lintel-portal/releases/latest/download/setup.sh | bash
+    curl -fsSL https://portal.brwn.is/setup.sh | bash
 
 **Windows** (PowerShell, **not yet tried on a real PC**):
 
-    irm https://github.com/darksn0ww/lintel-portal/releases/latest/download/setup.ps1 | iex
+    irm https://portal.brwn.is/setup.ps1 | iex
+
+Those short links redirect to the latest [release](https://github.com/darksn0ww/lintel-portal/releases/latest). To skip the redirect, use
+`https://github.com/darksn0ww/lintel-portal/releases/latest/download/setup.sh` (or `setup.ps1`) instead.
 
 **You only need the computer once.** The script walks you through turning on USB debugging, backs the Portal
 up, installs the latest release, makes Lintel the home screen, asks about notification access, and offers to
