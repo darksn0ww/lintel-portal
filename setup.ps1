@@ -12,6 +12,8 @@
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $Release = 'https://github.com/darksn0ww/lintel-portal/releases/latest/download'
+    # SHA-256 of the certificate that signs published releases (also in the README).
+    $Signer = '968e4cb1a2a7f0c2831ac7c7f014c34a99d87559e0bc61ff30a6a5aad8943a39'
     $Pkg = 'io.github.darksn0ww.lintel'
     $Listener = "$Pkg/$Pkg.MediaListener"
     $base = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { $HOME }
@@ -73,7 +75,7 @@
         if (-not (Yes-No '  Download it?')) { throw 'Install adb, then run this again.' }
         New-Item -ItemType Directory -Force -Path $Cache | Out-Null
         $zip = Join-Path $Cache 'platform-tools.zip'
-        Invoke-WebRequest 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' -OutFile $zip
+        Invoke-WebRequest -UseBasicParsing 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' -OutFile $zip
         Expand-Archive -Force $zip -DestinationPath $Cache
         Remove-Item $zip
         $adb = Join-Path $Cache 'platform-tools\adb.exe'
@@ -136,6 +138,47 @@
     Ok "Saved to $backup"
     Warn "It can hold your tokens and private links. Don't share or sync it."
 
+    # Fails unless the APK has a v2 signature (which every supported Android checks) with the published
+    # certificate, and any v3 or v3.1 entry names the same one. It reads the APK Signing Block; Android
+    # itself checks, at install, that the signature matches that certificate.
+    function Test-Signer($path) {
+        try {
+            $b = [IO.File]::ReadAllBytes($path)
+            function U32($at) { [long][BitConverter]::ToUInt32($b, [int]$at) }
+            function U64($at) { [long][BitConverter]::ToUInt64($b, [int]$at) }
+            $eocd = $b.Length - 22
+            if ((U32 $eocd) -ne 101010256 -or $b[$eocd + 20] -ne 0 -or $b[$eocd + 21] -ne 0) { return $false }
+            $cd = U32 ($eocd + 16)
+            if ([Text.Encoding]::ASCII.GetString($b, [int]($cd - 16), 16) -cne 'APK Sig Block 42') { return $false }
+            $size = U64 ($cd - 24)
+            $block = $cd - $size - 8
+            if ($block -lt 0 -or (U64 $block) -ne $size) { return $false }
+            $pos = $block + 8
+            $end = $cd - 24
+            $v2 = 0
+            $sha = [Security.Cryptography.SHA256]::Create()
+            while ($pos -lt $end) {
+                $len = U64 $pos
+                if ($len -lt 4 -or $len -gt $end - $pos) { return $false }
+                # signature schemes v2, v3 and v3.1
+                if (@(1896449818, 4031998144, 462663009) -contains (U32 ($pos + 8))) {
+                    $at = $pos + 16
+                    $stop = $at + (U32 ($pos + 12))
+                    if ($stop -gt $pos + 8 + $len) { return $false }
+                    while ($at -lt $stop) {
+                        $cert = $at + 12 + (U32 ($at + 8)) + 4 # past the digests and the certificate list's length
+                        $hash = $sha.ComputeHash($b, [int]($cert + 4), [int](U32 $cert))
+                        if ((($hash | ForEach-Object { $_.ToString('x2') }) -join '') -ne $Signer) { return $false }
+                        if ((U32 ($pos + 8)) -eq 1896449818) { $v2++ }
+                        $at += 4 + (U32 $at)
+                    }
+                }
+                $pos += 8 + $len
+            }
+            return $v2 -gt 0
+        } catch { return $false }
+    }
+
     # ---------- Install ----------
     Step 'Install'
     $apk = $env:TVD_APK
@@ -143,11 +186,12 @@
         Say '  Downloading the latest release...'
         $apk = Join-Path $backup 'lintel-portal.apk'
         $sums = Join-Path $backup 'SHA256SUMS.txt'
-        Invoke-WebRequest "$Release/lintel-portal.apk" -OutFile $apk
-        Invoke-WebRequest "$Release/SHA256SUMS.txt" -OutFile $sums
+        Invoke-WebRequest -UseBasicParsing "$Release/lintel-portal.apk" -OutFile $apk
+        Invoke-WebRequest -UseBasicParsing "$Release/SHA256SUMS.txt" -OutFile $sums
         $hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLower()
         if (-not (Select-String -Path $sums -Pattern "^$hash .*lintel-portal.apk" -Quiet)) { throw "The download doesn't match its published checksum; nothing was installed." }
-        Ok 'Checksum is right.'
+        if (-not (Test-Signer $apk)) { throw "The download isn't signed with this project's key; nothing was installed." }
+        Ok 'Checksum and signature are right.'
     }
     $result = (Adb -s $script:Serial install -r $apk) -join "`n"
     if ($result -match 'INSTALL_FAILED_VERSION_DOWNGRADE') { throw "$result`nA newer version is already installed. To go back, uninstall it first (this removes its settings and sign-ins): adb uninstall $Pkg" }
