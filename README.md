@@ -9,7 +9,7 @@ for Google TV, adapted for a 10-inch touch screen with no remote. Written in Kot
 **Website: [lintel.brwn.is/portal](https://lintel.brwn.is/portal/)**
 
 **[Quick setup](#quick-setup)** · [Features](#features) · [Supported devices](#supported-devices) ·
-[Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Work calendar](#work-calendar-while-youre-home) ·
+[Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Alternate calendar](#alternate-calendar-by-location) ·
 [Permissions](#permissions) · [Security](#security) · [Bug reports](#bug-reports) · [Known limits](#known-limits)
 
 ![Home screen in the Apple TV style: clock, weather, heating and calendar widgets over favourites and Continue watching](docs/images/home-apple.png)
@@ -30,7 +30,7 @@ TV version, which is the same design.
 **On the home screen**
 
 - **Widgets:** clock, weather with a forecast, heating, a calendar from any number of iCal / webcal links, and
-  a second [work calendar](#work-calendar-while-youre-home) that shows only while you are home
+  an optional alternate [calendar](#alternate-calendar-by-location) that shows only while Home Assistant says you are at home (or wherever you choose)
 - **Touch all the way:** every tile, button and card responds to a tap; a long press rearranges your
   favourites with arrows and a remove button; screens have a Back bar; no remote-style focus rings
 - **Favourites and All apps:** a row of your favourite apps (media apps, say) and an **All apps** button at
@@ -179,21 +179,21 @@ API key and private links. If a new file can't be read, the Portal keeps the old
 | `allAppsButton` | `true` puts an **All apps** arrow at the end of the favourites row (Portal setup writes this for you) |
 | `ambientScreen` | `true` turns on the dimmed [screensaver](#features) after a while without a touch, music or no music |
 | `ambientMinutes` | How long that takes, in minutes (1 to 120, default 5) |
-| `workCalendar` | A second calendar that shows only while you are home: see [below](#work-calendar-while-youre-home) |
-| `layout` | As in Lintel, with one more widget: `"work"`. Leave it out of `widgets` to never show the work calendar |
+| `alternateCalendar` | A second calendar that shows depending on your Home Assistant location: see [below](#alternate-calendar-by-location). Old `workCalendar` settings still work |
+| `layout` | As in Lintel, with one more widget: `"alternate"` (the old name `"work"` still works). Leave it out of `widgets` to never show the alternate calendar |
 
 Most of these can also be changed [from your phone](#settings-from-your-phone).
 
-## Work calendar while you're home
+## Alternate calendar by location
 
 A second calendar, shown as its own card in the top row (and in the screensaver's "Up next") **only while a
-Home Assistant entity says you are home**. Useful for a work calendar that the rest of the household doesn't
-need to see.
+Home Assistant entity says you are home**. Useful when a calendar is only relevant in one place, or
+shouldn't be on show to everyone in the household.
 
 ```json
-"workCalendar": {
-  "name": "Work",
-  "calendars": ["webcal://example.com/work-calendar.ics"],
+"alternateCalendar": {
+  "name": "Other",
+  "calendars": ["webcal://example.com/other-calendar.ics"],
   "entity": "person.you"
 }
 ```
@@ -202,7 +202,7 @@ need to see.
   `homeAssistant` settings (URL and token) must be filled in as well.
 - You are treated as away only after **three minutes** of "not home", so a brief dropout doesn't make the card
   flicker. If Home Assistant can't be reached, the card stays as it was.
-- While you are away nothing is fetched from the work calendar and nothing is kept.
+- While you are away nothing is fetched from the alternate calendar and nothing is kept.
 - With the card showing, the top row has five equal cards: the weather shrinks to three days and says "Home"
   instead of the town, and the two calendars show start times only.
 - **Making Home Assistant know when you're home:** the phone app's GPS can only report when it can reach your
@@ -284,7 +284,7 @@ Things specific to a Portal:
 - **USB and Wi-Fi debugging** let a computer install and run anything on the Portal. Leave them off when you
   aren't using them. Wi-Fi debugging switches itself off at every restart.
 - **The phone settings page is not encrypted** on your network. Use it on a network you trust, and set a PIN.
-- **Your work calendar link is a private link.** Keep it in `config.json` on the Portal, never in a public place.
+- **Calendar links are often private.** Keep it in `config.json` on the Portal, never in a public place.
 - Don't remove Google's services, the setup app or system updates when you [debloat](docs/debloat-portal.md).
 
 Found a security hole? Please [report it privately](https://github.com/darksn0ww/lintel-portal/security/advisories/new)

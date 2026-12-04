@@ -324,7 +324,7 @@ function build(c, found) {
     ...alerts.nodes);
 
   const widgets = order(["clock", "weather", "heating", "calendar"], c.layout.widgets,
-    { clock: "Clock", weather: "Weather", heating: "Heating", work: "Work calendar", calendar: "Calendar" });
+    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Alternate calendar", calendar: "Calendar" });
   const rows = order(["favourites", "playing", "recent", "cameras", "inputs", "apps"], c.layout.rows,
     { favourites: "Favourites", playing: "Now playing", recent: "Continue watching", cameras: "Cameras", inputs: "Inputs", apps: "Apps" });
   const playingStyle = el("select", {},
@@ -343,7 +343,7 @@ function build(c, found) {
   const homeList = order(["widgets", "favourites", "playing", "recent", "cameras", "inputs"], g.home,
     { recent: "Continue watching", favourites: "Your favourites", playing: "Now playing, as a row", widgets: "Widgets", cameras: "Camera previews", inputs: "Inputs" });
   const homeWidgets = order(["clock", "weather", "heating", "calendar"], g.widgets,
-    { clock: "Clock", weather: "Weather", heating: "Heating", work: "Work calendar", calendar: "Calendar" });
+    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Alternate calendar", calendar: "Calendar" });
   const appsPage = order(["favourites", "all", "inputs"], g.apps, { favourites: "Your favourites again", all: "Other apps", inputs: "Inputs" });
   const smartPage = order(["heating", "vacuum", "lights", "cameras"], g.smart,
     { heating: "Heating", vacuum: "Vacuum", lights: "Lights and plugs", cameras: "Cameras" });

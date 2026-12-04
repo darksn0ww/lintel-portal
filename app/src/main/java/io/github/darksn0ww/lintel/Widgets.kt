@@ -83,7 +83,7 @@ fun Header(
     onWeather: () -> Unit, onCalendar: () -> Unit, weatherModifier: Modifier, calendarModifier: Modifier,
     widgets: List<String>,
     nowPlaying: (@Composable (Modifier) -> Unit)? = null, // takes the calendar's place while something plays
-    work: List<CalEvent>? = null, workName: String = "", // null: hidden, you're not home
+    alt: List<CalEvent>? = null, altName: String = "", // null: hidden, you're not home
     onClock: () -> Unit = {},
 ) {
     val now by produceState(LocalDateTime.now()) {
@@ -98,10 +98,10 @@ fun Header(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         val third = "heating" in widgets && (heating != null || onPanel != null)
-        // With the work calendar there, the others give way a little so both calendars have room.
-        val squeeze = work != null && "work" in widgets && "calendar" in widgets
-        // Music takes the work card's place when both calendars show, so yours is never the one to go.
-        val playingOverWork = squeeze && nowPlaying != null
+        // With the alternate calendar there, the others give way a little so both calendars have room.
+        val squeeze = alt != null && "alternate" in widgets && "calendar" in widgets
+        // Music takes the alternate card's place when both calendars show, so yours is never the one to go.
+        val playingOverAlt = squeeze && nowPlaying != null
         val side = (if (squeeze) Modifier.weight(1f) else Modifier.width(166.dp)).fillMaxHeight()
         val lastSlot = "calendar" in widgets || nowPlaying != null
         widgets.forEach { widget ->
@@ -125,10 +125,10 @@ fun Header(
                         Txt("Open controls", 20.sp, FontWeight.SemiBold, shadow = false)
                     }
                 }
-                "work" -> if (work != null) {
-                    if (playingOverWork) nowPlaying!!(Modifier.weight(1f).fillMaxHeight()) else WorkCard(workName, work, onCalendar, if (squeeze) Modifier.weight(1f).fillMaxHeight() else Modifier.width(220.dp).fillMaxHeight(), compact = squeeze)
+                "alternate" -> if (alt != null) {
+                    if (playingOverAlt) nowPlaying!!(Modifier.weight(1f).fillMaxHeight()) else AltCard(altName, alt, onCalendar, if (squeeze) Modifier.weight(1f).fillMaxHeight() else Modifier.width(220.dp).fillMaxHeight(), compact = squeeze)
                 }
-                "calendar" -> if (nowPlaying != null && !playingOverWork) {
+                "calendar" -> if (nowPlaying != null && !playingOverAlt) {
                     nowPlaying(Modifier.weight(1f).fillMaxHeight())
                 } else {
                     val rest = calendarModifier.weight(1f).fillMaxHeight()
@@ -157,10 +157,10 @@ fun GlanceRow(
     hasCalendars: Boolean, track: NowPlaying?, onLink: () -> Unit, onPanel: (() -> Unit)?,
     onWeather: () -> Unit, onCalendar: () -> Unit, onPlayer: (NowPlaying) -> Unit,
     weatherModifier: Modifier = Modifier, calendarModifier: Modifier = Modifier,
-    work: List<CalEvent>? = null, workName: String = "",
+    alt: List<CalEvent>? = null, altName: String = "",
     onClock: () -> Unit = {},
 ) {
-    val shown = widgets.filter { (it != "heating" || heating != null || onPanel != null) && (it != "work" || work != null) }
+    val shown = widgets.filter { (it != "heating" || heating != null || onPanel != null) && (it != "alternate" || alt != null) }
     val ctx = LocalContext.current
     if (shown.isEmpty() && track == null) return
     // No heading: this is the top of the page.
@@ -174,7 +174,7 @@ fun GlanceRow(
                 "heating" -> PixelHeating(
                     heating, if (heating is HeatingState.NotLinked) onLink else onPanel, Modifier.width(PixelH).height(PixelH),
                 )
-                "work" -> PixelWork(workName, work.orEmpty(), onCalendar, Modifier.width(262.dp).height(PixelH))
+                "alternate" -> PixelAlt(altName, alt.orEmpty(), onCalendar, Modifier.width(262.dp).height(PixelH))
                 "calendar" -> if (track != null) {
                     NowPlayingCard(track, Modifier.width(304.dp).height(PixelH)) { onPlayer(track) }
                 } else {
@@ -393,9 +393,9 @@ fun CalendarCard(events: List<CalEvent>, today: LocalDate, onClick: () -> Unit, 
         }
     }
 
-/** The work calendar's card: shown only while you are home. It opens the calendar, which shows these too. */
+/** The alternate calendar's card: shown only while you are home. It opens the calendar, which shows these too. */
 @Composable
-fun WorkCard(name: String, events: List<CalEvent>, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) =
+fun AltCard(name: String, events: List<CalEvent>, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) =
     ButtonCard(onClick, modifier) {
         Txt(name.uppercase(), 12.sp, FontWeight.SemiBold, alpha = 0.6f, maxLines = 1, shadow = false)
         Spacer(Modifier.height(8.dp))

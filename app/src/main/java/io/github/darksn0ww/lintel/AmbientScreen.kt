@@ -63,7 +63,7 @@ import java.time.ZonedDateTime
 @Composable
 fun AmbientScreen(
     weather: Weather?, place: String, events: List<CalEvent>, status: List<Pair<String, String>>,
-    work: List<CalEvent>?, workName: String, // the work calendar, only while you are home
+    alt: List<CalEvent>?, altName: String, // the alternate calendar, only while you are home
     playing: NowPlaying?, // music in the background, if any
     onWeather: () -> Unit, onCalendar: () -> Unit, onPlaying: (NowPlaying) -> Unit, // these open what was touched
     onWake: () -> Unit,
@@ -139,8 +139,8 @@ fun AmbientScreen(
         }
         Column(Modifier.align(Alignment.CenterEnd).width(300.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val zoned = ZonedDateTime.now()
-            // Everything over the next three days, yours and, while you are home, work's.
-            val all = agenda(events, work, zoned)
+            // Everything over the next three days, yours and, while you are at the chosen location, its.
+            val all = agenda(events, alt, zoned)
             val room = if (playing != null) 3 else 6
             val next = all.take(room)
             playing?.let { p ->
@@ -181,14 +181,14 @@ fun AmbientScreen(
                     .padding(16.dp, 12.dp),
             ) {
                 Txt("Up next", 12.sp, FontWeight.SemiBold, alpha = 0.55f, shadow = false)
-                next.forEach { (e, isWork) ->
+                next.forEach { (e, isAlt) ->
                     Spacer(Modifier.height(8.dp))
                     Row {
                         Box(Modifier.padding(top = 5.dp, end = 10.dp).width(8.dp).height(8.dp).background(Color(e.color), RoundedCornerShape(4.dp)))
                         Column {
                             Txt(e.title, 15.sp, FontWeight.Medium, alpha = 0.75f, maxLines = 1, shadow = false)
                             Txt(
-                                eventTime(e, zoned) + if (isWork && workName.isNotBlank()) "  ·  $workName" else "",
+                                eventTime(e, zoned) + if (isAlt && altName.isNotBlank()) "  ·  $altName" else "",
                                 13.sp, alpha = 0.55f, maxLines = 1, shadow = false,
                             )
                         }

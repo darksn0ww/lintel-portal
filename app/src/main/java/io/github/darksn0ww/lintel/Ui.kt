@@ -184,17 +184,17 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         }
     }
 
-    // The work calendar: there only while Home Assistant says you are home. "Away" is believed after a
+    // The alternate calendar: there only while Home Assistant says you are home. "Away" is believed after a
     // few minutes, so a stray reading from the phone's location doesn't make it come and go.
     // Asked again straight away on coming back (from an app, or the screen waking), not up to a minute later.
     val presenceCheck = remember { Channel<Unit>(Channel.CONFLATED) }
     LaunchedEffect(resumeTick) { presenceCheck.trySend(Unit) }
-    val workEvents by produceState<List<CalEvent>?>(null, config.loaded, config.work, config.homeAssistant) {
+    val altEvents by produceState<List<CalEvent>?>(null, config.loaded, config.alternate, config.homeAssistant) {
         // Nothing from before (another entity, say) is kept while this starts again.
         value = null
-        val work = config.work
+        val alt = config.alternate
         val ha = config.homeAssistant?.takeIf { it.connected }
-        if (!config.loaded || work == null || ha == null) return@produceState
+        if (!config.loaded || alt == null || ha == null) return@produceState
         val home = HomeAssistant(ha.url, ha.token)
         val last = mutableMapOf<String, List<CalEvent>>()
         val presence = Presence()
@@ -207,14 +207,14 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         while (true) {
             // Gone stale while asleep: off the screen before Home Assistant has even been asked.
             if (!presence.home(SystemClock.elapsedRealtime())) forget()
-            val state = withContext(Dispatchers.IO) { runCatching { home.find(work.entity)?.state }.getOrNull() }
+            val state = withContext(Dispatchers.IO) { runCatching { home.find(alt.entity)?.state }.getOrNull() }
             val now = SystemClock.elapsedRealtime()
             if (!presence.update(state, now)) {
                 forget()
             } else if (value == null || now - fetched >= 15 * 60_000L) {
                 val result = withContext(Dispatchers.IO) {
                     val today = ZonedDateTime.now().let { it.toLocalDate().atStartOfDay(it.zone) }
-                    Calendars.fetchAll(work.calendars, today, today.plusDays(31), last, label = "Work calendar")
+                    Calendars.fetchAll(alt.calendars, today, today.plusDays(31), last, label = "Alternate calendar")
                 }
                 // You may have left while it was being read.
                 if (presence.home(SystemClock.elapsedRealtime())) {
@@ -591,7 +591,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                 AmbientScreen(
                     weather, config.place.ifBlank { foundPlace }, events,
                     statusLines((config.musicScreenStatus + "heating").distinct(), reading, homeStatus),
-                    work = workEvents, workName = config.work?.name.orEmpty(),
+                    alt = altEvents, altName = config.alternate?.name.orEmpty(),
                     playing = track.takeIf { music },
                     onWeather = { if (weather != null) openFromAmbient { lastScreen = "weather"; screen = "weather" } },
                     onCalendar = { openFromAmbient { lastScreen = "calendar"; screen = "calendar" } },
@@ -609,9 +609,9 @@ fun Dashboard(homePresses: StateFlow<Int>) {
             } else if (screen == "weather" && weather != null) {
                 WeatherScreen(weather!!, config.place.ifBlank { foundPlace }) { screen = null }
             } else if (screen == "calendar") {
-                // While the work calendar shows, its events are here too, as on the dimmed screen.
-                val work = workEvents
-                CalendarScreen(if (work == null) events else (events + work).sortedBy { it.start }) { screen = null }
+                // While the alternate calendar shows, its events are here too, as on the dimmed screen.
+                val alt = altEvents
+                CalendarScreen(if (alt == null) events else (events + alt).sortedBy { it.start }) { screen = null }
             } else if (screen == "allapps") {
                 val everything = remember(allApps, config.hidden) {
                     allApps.values.filter { it.pkg !in config.hidden }.sortedBy { it.label.lowercase() }
@@ -667,7 +667,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                                 onLink = { scope.launch { tado?.link() } },
                                 onPanel = if (panel != null) ({ panelOpen = true }) else null,
                                 hasCalendars = config.calendars.isNotEmpty(), onClock = startScreensaver,
-                                work = workEvents, workName = config.work?.name.orEmpty(),
+                                alt = altEvents, altName = config.alternate?.name.orEmpty(),
                                 onWeather = { if (weather != null) { lastScreen = "weather"; screen = "weather" } },
                                 onCalendar = { lastScreen = "calendar"; screen = "calendar" },
                                 weatherModifier = Modifier.focusRequester(weatherFocus),
@@ -684,7 +684,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                             GlanceRow(
                                 gl.widgets, weather, config.place.ifBlank { foundPlace }, heating, events,
                                 config.calendars.isNotEmpty(), widgetTrack, onClock = startScreensaver,
-                                work = workEvents, workName = config.work?.name.orEmpty(),
+                                alt = altEvents, altName = config.alternate?.name.orEmpty(),
                                 onLink = { scope.launch { tado?.link() } },
                                 // Here the controls are a page, not a panel.
                                 onPanel = if (smartHa == null) null else ({

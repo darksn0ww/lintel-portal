@@ -35,7 +35,7 @@ object Calendars {
     /** A calendar that can't be read keeps its [last] events and doesn't affect the others. */
     fun fetchAll(
         urls: List<String>, from: ZonedDateTime, to: ZonedDateTime, last: MutableMap<String, List<CalEvent>>,
-        label: String = "Calendar", // as the bug report names them: the work calendars apart from yours
+        label: String = "Calendar", // as the bug report names them: the alternate calendars apart from yours
         get: (String) -> String = { Net.get(it) },
     ): Result {
         var failed = 0
