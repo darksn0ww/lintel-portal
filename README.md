@@ -84,11 +84,11 @@ One command, run on a computer with the Portal plugged into it by USB. Nothing n
 
 **macOS or Linux** (Terminal):
 
-    curl -fsSL https://portal.brwn.is/setup.sh | bash
+    curl -fsSL https://lintel.brwn.is/portal/setup.sh | bash
 
 **Windows** (PowerShell, **not yet tried on a real PC**):
 
-    irm https://portal.brwn.is/setup.ps1 | iex
+    irm https://lintel.brwn.is/portal/setup.ps1 | iex
 
 Those short links redirect to the latest [release](https://github.com/darksn0ww/lintel-portal/releases/latest). To skip the redirect, use
 `https://github.com/darksn0ww/lintel-portal/releases/latest/download/setup.sh` (or `setup.ps1`) instead.
