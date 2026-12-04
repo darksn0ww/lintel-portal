@@ -10,11 +10,15 @@ for Google TV, adapted for a 10-inch touch screen with no remote. Written in Kot
 [Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Work calendar](#work-calendar-while-youre-home) ·
 [Permissions](#permissions) · [Security](#security) · [Bug reports](#bug-reports) · [Known limits](#known-limits)
 
-![Home screen in the Apple TV style: clock, weather, calendar and favourites](docs/images/home-apple.png)
+![Home screen in the Apple TV style: clock, weather, heating and calendar widgets over favourites and Continue watching](docs/images/home-apple.png)
 
-| Google style home screen | Screensaver, Apple style | Screensaver, Google style |
+| Apple style, scrolled down | Google style home screen | Music screen, Apple style |
 | --- | --- | --- |
-| ![Home screen in the Google TV style](docs/images/home-google.png) | ![Dimmed screensaver with the time, weather and next events](docs/images/screensaver-apple.png) | ![Dimmed screensaver in the Google TV style](docs/images/screensaver-google.png) |
+| ![Favourites, Continue watching, cameras and apps](docs/images/home-apple-more.png) | ![Home screen in the Google TV style](docs/images/home-google.png) | ![Dimmed music screen with album art, the time and the weather](docs/images/music-apple.png) |
+
+| Screensaver, Apple style | Screensaver, Google style | Music screen, Google style |
+| --- | --- | --- |
+| ![Dimmed screensaver with the time, weather, next events and the state of the home](docs/images/screensaver-apple.png) | ![Dimmed screensaver in the Google TV style](docs/images/screensaver-google.png) | ![Dimmed music screen in the Google TV style](docs/images/music-google.png) |
 
 *Demo data throughout.* [Lintel's README](https://github.com/darksn0ww/lintel#screenshots) has more screenshots of the
 TV version, which is the same design.
