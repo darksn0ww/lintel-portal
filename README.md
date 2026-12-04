@@ -10,9 +10,14 @@ for Google TV, adapted for a 10-inch touch screen with no remote. Written in Kot
 [Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Work calendar](#work-calendar-while-youre-home) ·
 [Permissions](#permissions) · [Security](#security) · [Bug reports](#bug-reports) · [Known limits](#known-limits)
 
-*There are no screenshots yet: the ones I have show real calendars and cameras. They will come with demo
-data. [Lintel's README](https://github.com/darksn0ww/lintel#screenshots) shows the TV version, which is the
-same design.*
+![Home screen in the Apple TV style: clock, weather, calendar and favourites](docs/images/home-apple.png)
+
+| Google style home screen | Screensaver, Apple style | Screensaver, Google style |
+| --- | --- | --- |
+| ![Home screen in the Google TV style](docs/images/home-google.png) | ![Dimmed screensaver with the time, weather and next events](docs/images/screensaver-apple.png) | ![Dimmed screensaver in the Google TV style](docs/images/screensaver-google.png) |
+
+*Demo data throughout.* [Lintel's README](https://github.com/darksn0ww/lintel#screenshots) has more screenshots of the
+TV version, which is the same design.
 
 ## Features
 
@@ -106,9 +111,6 @@ set `$env:TVD_APK` and `$env:TVD_CONFIG` first. With a Portal this computer alre
 
 Running a script straight from the internet means trusting it: you can download and read
 [setup.sh](setup.sh) or [setup.ps1](setup.ps1) first.
-
-> **Note:** the first release has not been published yet, so until it is, build from source (below) and use
-> `--apk`.
 
 ## Apps on a Portal
 
