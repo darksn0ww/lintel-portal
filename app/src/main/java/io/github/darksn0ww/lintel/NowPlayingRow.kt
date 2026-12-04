@@ -16,7 +16,11 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -68,6 +72,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
@@ -212,7 +217,7 @@ private fun PixelPlayer(now: NowPlaying, modifier: Modifier, row: Boolean, onOpe
             Row(Modifier.offset(15.dp, 11.dp).width(textWidth), verticalAlignment = Alignment.CenterVertically) {
                 Image(app.second, null, Modifier.size(16.dp).clip(RoundedCornerShape(8.dp)))
                 Spacer(Modifier.width(6.dp))
-                Txt(app.first, 11.sp, alpha = 0.85f, maxLines = 1, shadow = false)
+                Txt(app.first, 12.sp, alpha = 0.85f, maxLines = 1, shadow = false)
             }
         }
         Column(Modifier.offset(16.dp, if (row) 9.dp else 37.dp).width(textWidth)) {
@@ -350,24 +355,25 @@ private fun ApplePlayer(now: NowPlaying, modifier: Modifier, row: Boolean, onOpe
             if (at != null) AppleBar(at.toFloat() / now.duration, Modifier.offset(90.dp, 62.dp).size(190.dp, 4.dp))
             AppleControls(now, focus, centre = 376.dp, apart = 50.dp, middle = 44.dp)
         } else {
-            // Laid out for a card 176 high; kept in the middle of a taller or shorter one.
-            val top = (maxHeight - 176.dp) / 2
-            AppleArt(art, 52.dp, Modifier.offset(14.dp, top + 14.dp).then(focus.openModifier()), onOpen)
-            Column(Modifier.offset(76.dp, top + 23.dp).width(w - 88.dp)) {
-                Txt(now.title, 13.sp, FontWeight.SemiBold, maxLines = 1, shadow = false)
-                Txt(now.subtitle.ifEmpty { " " }, 12.sp, alpha = 0.68f, maxLines = 1, shadow = false)
-            }
-            if (at != null) {
-                AppleBar(at.toFloat() / now.duration, Modifier.offset(14.dp, top + 78.dp).size(w - 28.dp, 4.dp))
-                Box(Modifier.offset(14.dp, top + 87.dp).width(w - 28.dp)) {
-                    Txt(trackTime(at), 10.sp, FontWeight.Medium, alpha = 0.65f, maxLines = 1, shadow = false)
-                    Txt(
-                        "−" + trackTime(now.duration - at), 10.sp, FontWeight.Medium, Modifier.align(Alignment.TopEnd),
-                        alpha = 0.65f, maxLines = 1, shadow = false,
-                    )
+            // Art and title, then the bar with both times, then the controls: as the iPhone's small player.
+            Column(Modifier.fillMaxSize().padding(12.dp, 12.dp, 12.dp, 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppleArt(art, 52.dp, focus.openModifier(), onOpen)
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Txt(now.title, 13.sp, FontWeight.SemiBold, maxLines = 2, shadow = false)
+                        Txt(now.subtitle.ifEmpty { " " }, 12.sp, alpha = 0.68f, maxLines = 1, shadow = false)
+                    }
+                }
+                NowPlayingScrubber(now, Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    AppleControl(Icons.Rounded.FastRewind, "Previous", 26.dp, focus.previousModifier(), hit = DpSize(44.dp, 44.dp)) { skipBack(now) }
+                    AppleControl(
+                        if (now.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (now.playing) "Pause" else "Play", 32.dp,
+                        focus.playModifier(), hit = DpSize(44.dp, 44.dp),
+                    ) { togglePlay(now) }
+                    AppleControl(Icons.Rounded.FastForward, "Next", 26.dp, focus.nextModifier(), hit = DpSize(44.dp, 44.dp)) { skipOn(now) }
                 }
             }
-            AppleControls(now, focus, centre = w / 2, apart = if (w >= 250.dp) 76.dp else 56.dp, middle = top + 135.dp)
         }
     }
 }
@@ -404,7 +410,7 @@ private fun AppleBar(fraction: Float, modifier: Modifier) {
 /** Three plain symbols; only the one with the focus has anything behind it. */
 @Composable
 private fun AppleControls(now: NowPlaying, focus: PlayerFocus, centre: Dp, apart: Dp, middle: Dp) {
-    fun place(x: Dp) = Modifier.offset(x - 23.dp, middle - 19.dp)
+    fun place(x: Dp) = Modifier.offset(x - 23.dp, middle - 22.dp)
     AppleControl(Icons.Rounded.FastRewind, "Previous", 26.dp, place(centre - apart).then(focus.previousModifier())) { skipBack(now) }
     AppleControl(
         if (now.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (now.playing) "Pause" else "Play", 32.dp,
@@ -414,17 +420,65 @@ private fun AppleControls(now: NowPlaying, focus: PlayerFocus, centre: Dp, apart
 }
 
 @Composable
-private fun AppleControl(icon: ImageVector, label: String, size: Dp, modifier: Modifier, onClick: () -> Unit) {
+private fun AppleControl(
+    icon: ImageVector, label: String, size: Dp, modifier: Modifier, hit: DpSize = DpSize(46.dp, 44.dp), onClick: () -> Unit,
+) {
     var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
-        modifier = modifier.size(46.dp, 38.dp).onFocusChanged { focused = it.isFocused },
+        modifier = modifier.size(hit).onFocusChanged { focused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(11.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.White),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Image(icon, label, Modifier.size(size), colorFilter = ColorFilter.tint(if (focused) Color(0xFF1C1C1E) else Color.White))
+        }
+    }
+}
+
+/**
+ * The bar with the time gone and the time left. Where the app lets others seek, dragging along it
+ * scrubs and a tap does nothing, so a stray touch near the controls can't jump the track.
+ */
+@Composable
+fun NowPlayingScrubber(now: NowPlaying, modifier: Modifier = Modifier) {
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    val latest by androidx.compose.runtime.rememberUpdatedState(now)
+    val at = position(now, 1_000) ?: return
+    val fraction = dragged ?: (at.toFloat() / now.duration)
+    val shown = (fraction * now.duration).toLong()
+    val dragging = dragged != null
+    Column(
+        modifier.pointerInput(now.seekable) {
+            if (!now.seekable) return@pointerInput
+            var f = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { f = (it.x / size.width).coerceIn(0f, 1f); dragged = f },
+                onDragEnd = {
+                    val track = latest
+                    runCatching { track.controller.transportControls.seekTo((f * track.duration).toLong()) }
+                    dragged = null
+                },
+                onDragCancel = { dragged = null },
+                onHorizontalDrag = { change, _ -> f = (change.position.x / size.width).coerceIn(0f, 1f); dragged = f },
+            )
+        },
+    ) {
+        Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+            val thick = (if (dragging) 8.dp else 4.dp).toPx()
+            val top = (size.height - thick) / 2
+            val round = CornerRadius(thick / 2)
+            drawRoundRect(Color.White.copy(alpha = 0.26f), Offset(0f, top), Size(size.width, thick), round)
+            drawRoundRect(Color.White.copy(alpha = 0.92f), Offset(0f, top), Size(size.width * fraction.coerceIn(0f, 1f), thick), round)
+            if (dragging) drawCircle(Color.White, 7.dp.toPx(), Offset(size.width * fraction.coerceIn(0f, 1f), size.height / 2))
+        }
+        Box(Modifier.fillMaxWidth()) {
+            Txt(trackTime(shown), 12.sp, FontWeight.Medium, alpha = 0.7f, maxLines = 1, shadow = false)
+            Txt(
+                "\u2212" + trackTime(now.duration - shown), 12.sp, FontWeight.Medium, Modifier.align(Alignment.TopEnd),
+                alpha = 0.7f, maxLines = 1, shadow = false,
+            )
         }
     }
 }

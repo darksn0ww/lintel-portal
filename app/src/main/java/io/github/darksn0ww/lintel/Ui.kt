@@ -654,7 +654,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                                         needsInstallPermission(ctx, config) -> "installing isn't allowed yet"
                                         else -> "installs during the screensaver"
                                     }
-                                    Txt("Update available: $it  ·  $how", 11.sp, FontWeight.SemiBold, shadow = false)
+                                    Txt("Update available: $it  ·  $how", 12.sp, FontWeight.SemiBold, shadow = false)
                                 }
                             }
                             if (google) GoogleHeader(

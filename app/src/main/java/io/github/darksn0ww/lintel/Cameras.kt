@@ -110,7 +110,7 @@ fun CameraTile(cam: Camera, feed: CameraFeed, modifier: Modifier, onClick: () ->
         ) {
             Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFF3B30)))
             Spacer(Modifier.width(5.dp))
-            Txt(cam.name, 11.sp, FontWeight.SemiBold, shadow = false)
+            Txt(cam.name, 12.sp, FontWeight.SemiBold, shadow = false)
         }
     }
 }

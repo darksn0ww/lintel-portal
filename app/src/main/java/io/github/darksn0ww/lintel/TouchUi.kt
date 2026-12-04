@@ -1,5 +1,7 @@
 package io.github.darksn0ww.lintel
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,16 +68,16 @@ class TileEdit(val left: (() -> Unit)?, val right: (() -> Unit)?, val remove: ()
 @Composable
 fun EditChips(edit: TileEdit, modifier: Modifier = Modifier) {
     Row(modifier.wrapContentWidth(unbounded = true), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        listOf("\u25C0" to edit.left, "\u2715" to edit.remove, "\u25B6" to edit.right).forEach { (label, act) ->
+        listOf(Triple("\u25C0", "Move left", edit.left), Triple("\u2715", "Remove", edit.remove), Triple("\u25B6", "Move right", edit.right)).forEach { (label, name, act) ->
             // The first can't go left nor the last right: a gap keeps the others where they were.
-            if (act == null) { Spacer(Modifier.size(36.dp)); return@forEach }
+            if (act == null) { Spacer(Modifier.size(44.dp)); return@forEach }
             Surface(
                 onClick = act,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(44.dp).semantics { contentDescription = name },
                 shape = ClickableSurfaceDefaults.shape(CircleShape),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color(0x66FFFFFF), focusedContainerColor = Color.White),
             ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Txt(label, 14.sp, FontWeight.Bold, shadow = false) }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Txt(label, 16.sp, FontWeight.Bold, shadow = false) }
             }
         }
     }

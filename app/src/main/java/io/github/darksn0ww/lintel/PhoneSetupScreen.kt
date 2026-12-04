@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -144,8 +145,12 @@ fun PhoneSetupScreen(onClose: () -> Unit) {
         onClose()
     }
 
+    val touch = LocalTouchDevice.current
+    // A touchscreen has no Back key, so give it a button.
+    Column(Modifier.fillMaxSize().background(screenColour())) {
+    if (touch) BackBar(onClose, Modifier.padding(start = 60.dp))
     Row(
-        Modifier.fillMaxSize().background(screenColour()).focusRequester(focus).focusable().padding(60.dp),
+        Modifier.weight(1f).fillMaxWidth().focusRequester(focus).focusable().padding(60.dp, if (touch) 20.dp else 60.dp, 60.dp, 60.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(48.dp),
     ) {
@@ -159,13 +164,13 @@ fun PhoneSetupScreen(onClose: () -> Unit) {
         Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Txt("Settings from your phone", 28.sp, if (LocalGoogle.current) FontWeight.Normal else FontWeight.Bold, shadow = false)
             if (failed) {
-                Txt("Couldn't start. Is the TV on your home network?", 16.sp, color = warnColour(), shadow = false)
+                Txt("Couldn't start. Is this device on your home network?", 16.sp, color = warnColour(), shadow = false)
             } else {
                 Txt("Scan the code with your phone's camera. Your phone needs to be on the same Wi-Fi.", 16.sp, lineHeight = 22.sp, shadow = false)
                 Txt(address?.substringBefore('#').orEmpty(), 14.sp, alpha = 0.6f, shadow = false)
                 Txt("Something not working? Choose Report a problem at the bottom of the page.", 14.sp, alpha = 0.8f, lineHeight = 19.sp, shadow = false)
                 if (saved) Txt(
-                    "Saved ✓  When you've finished on your phone, press Back.", 18.sp,
+                    if (touch) "Saved ✓  When you've finished on your phone, tap Back." else "Saved ✓  When you've finished on your phone, press Back.", 18.sp,
                     if (LocalGoogle.current) FontWeight.Medium else FontWeight.SemiBold,
                     color = if (LocalGoogle.current) Tone.Good else Color(0xFF30D158), shadow = false,
                 )
@@ -175,5 +180,6 @@ fun PhoneSetupScreen(onClose: () -> Unit) {
                 )
             }
         }
+    }
     }
 }

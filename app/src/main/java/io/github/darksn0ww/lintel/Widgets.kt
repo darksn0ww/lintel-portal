@@ -99,7 +99,9 @@ fun Header(
     ) {
         val third = "heating" in widgets && (heating != null || onPanel != null)
         // With the work calendar there, the others give way a little so both calendars have room.
-        val squeeze = work != null && "work" in widgets && "calendar" in widgets && nowPlaying == null
+        val squeeze = work != null && "work" in widgets && "calendar" in widgets
+        // Music takes the work card's place when both calendars show, so yours is never the one to go.
+        val playingOverWork = squeeze && nowPlaying != null
         val side = (if (squeeze) Modifier.weight(1f) else Modifier.width(166.dp)).fillMaxHeight()
         val lastSlot = "calendar" in widgets || nowPlaying != null
         widgets.forEach { widget ->
@@ -118,15 +120,15 @@ fun Header(
                     HeatingCard(heating, onLink, onPanel, side)
                 } else if (onPanel != null) {
                     ButtonCard(onPanel, side) {
-                        Txt("SMART HOME", 11.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
+                        Txt("SMART HOME", 12.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
                         Spacer(Modifier.height(10.dp))
                         Txt("Open controls", 20.sp, FontWeight.SemiBold, shadow = false)
                     }
                 }
                 "work" -> if (work != null) {
-                    WorkCard(workName, work, onCalendar, if (squeeze) Modifier.weight(1f).fillMaxHeight() else Modifier.width(220.dp).fillMaxHeight(), compact = squeeze)
+                    if (playingOverWork) nowPlaying!!(Modifier.weight(1f).fillMaxHeight()) else WorkCard(workName, work, onCalendar, if (squeeze) Modifier.weight(1f).fillMaxHeight() else Modifier.width(220.dp).fillMaxHeight(), compact = squeeze)
                 }
-                "calendar" -> if (nowPlaying != null) {
+                "calendar" -> if (nowPlaying != null && !playingOverWork) {
                     nowPlaying(Modifier.weight(1f).fillMaxHeight())
                 } else {
                     val rest = calendarModifier.weight(1f).fillMaxHeight()
@@ -244,7 +246,7 @@ fun WeatherCard(w: Weather?, place: String, onClick: () -> Unit, modifier: Modif
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             w.days.take(days).forEachIndexed { i, d ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Txt(if (i == 0) "Today" else d.date.format(DowFmt), 11.sp, FontWeight.SemiBold, alpha = 0.8f, shadow = false)
+                    Txt(if (i == 0) "Today" else d.date.format(DowFmt), 12.sp, FontWeight.SemiBold, alpha = 0.8f, shadow = false)
                     Spacer(Modifier.height(3.dp))
                     WIcon(d.code, true, 16.dp)
                     Spacer(Modifier.height(3.dp))
@@ -289,16 +291,16 @@ fun ButtonCard(
 fun HeatingCard(state: HeatingState, onLink: () -> Unit, onPanel: (() -> Unit)?, modifier: Modifier) {
     when {
         state is HeatingState.NotLinked -> ButtonCard(onLink, modifier) {
-            Txt("HEATING", 11.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
+            Txt("HEATING", 12.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
             Spacer(Modifier.height(10.dp))
             Txt("Link Tado", 20.sp, FontWeight.SemiBold, shadow = false)
             Spacer(Modifier.height(6.dp))
             Txt("Select to get a sign-in code", 12.sp, alpha = 0.7f, shadow = false)
         }
         state is HeatingState.Linking -> WidgetCard(modifier) {
-            Txt("ON YOUR PHONE", 11.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
+            Txt("ON YOUR PHONE", 12.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
             Spacer(Modifier.height(6.dp))
-            Txt("login.tado.com/oauth2/device", 11.sp, FontWeight.Medium, shadow = false)
+            Txt("login.tado.com/oauth2/device", 12.sp, FontWeight.Medium, shadow = false)
             Spacer(Modifier.height(14.dp))
             Txt("Code", 12.sp, alpha = 0.7f, shadow = false)
             Txt(state.code, 22.sp, FontWeight.SemiBold, maxLines = 1, shadow = false)
@@ -311,7 +313,7 @@ fun HeatingCard(state: HeatingState, onLink: () -> Unit, onPanel: (() -> Unit)?,
 @Composable
 private fun ColumnScope.HeatingContent(state: HeatingState) {
         if (state !is HeatingState.Reading) {
-            Txt("HEATING", 11.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
+            Txt("HEATING", 12.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
             Spacer(Modifier.height(10.dp))
             Txt("Home Assistant not configured", 17.sp, FontWeight.SemiBold, lineHeight = 21.sp, shadow = false)
             Spacer(Modifier.height(6.dp))
@@ -319,7 +321,7 @@ private fun ColumnScope.HeatingContent(state: HeatingState) {
             return
         }
         val h = state.heating
-        Txt((h?.zone ?: "Heating").uppercase(), 11.sp, FontWeight.SemiBold, alpha = 0.6f, maxLines = 1, shadow = false)
+        Txt((h?.zone ?: "Heating").uppercase(), 12.sp, FontWeight.SemiBold, alpha = 0.6f, maxLines = 1, shadow = false)
         if (h == null) {
             Txt(state.problem?.replaceFirstChar { it.uppercase() } ?: "Loading…", 13.sp, alpha = 0.7f, shadow = false)
             return
@@ -348,16 +350,16 @@ private fun ColumnScope.HeatingContent(state: HeatingState) {
         val problem = state.problem
         Txt(
             if (problem != null) "Stale ${readingTime(h.updated)} · $problem"
-            else if (h.onChangeOnly) "No change since ${readingTime(h.updated)}"
+            else if (h.onChangeOnly) "Same since ${readingTime(h.updated)}"
             else "Updated ${readingTime(h.updated)}",
-            11.sp, alpha = if (problem == null) 0.65f else 0.9f, maxLines = 1, shadow = false,
+            12.sp, alpha = if (problem == null) 0.65f else 0.9f, maxLines = 1, shadow = false,
         )
     }
 
 @Composable
 fun MonthCard(today: LocalDate, onClick: () -> Unit, modifier: Modifier) =
     ButtonCard(onClick, modifier) {
-        Txt(today.format(MonthFmt).uppercase(), 11.sp, FontWeight.SemiBold, color = IosRed, maxLines = 1, shadow = false)
+        Txt(today.format(MonthFmt).uppercase(), 12.sp, FontWeight.SemiBold, color = IosRed, maxLines = 1, shadow = false)
         val start = WeekFields.of(Locale.getDefault()).firstDayOfWeek
         val first = today.withDayOfMonth(1)
         val blanks = (first.dayOfWeek.value - start.value + 7) % 7
@@ -368,8 +370,8 @@ fun MonthCard(today: LocalDate, onClick: () -> Unit, modifier: Modifier) =
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     val day = days.getOrNull(i)
                     if (day == today.dayOfMonth) Box(Modifier.size(17.dp).background(IosRed, CircleShape))
-                    if (day is String) Txt(day, 11.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
-                    else if (day is Int && day > 0) Txt(day.toString(), 11.sp, FontWeight.SemiBold, shadow = false)
+                    if (day is String) Txt(day, 12.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
+                    else if (day is Int && day > 0) Txt(day.toString(), 12.sp, FontWeight.SemiBold, shadow = false)
                 }
             }
         }
@@ -380,7 +382,7 @@ fun MonthCard(today: LocalDate, onClick: () -> Unit, modifier: Modifier) =
 @Composable
 fun CalendarCard(events: List<CalEvent>, today: LocalDate, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) =
     ButtonCard(onClick, modifier) {
-        Txt(today.format(WeekdayFmt).uppercase(), 11.sp, FontWeight.SemiBold, color = IosRed, maxLines = 1, shadow = false)
+        Txt(today.format(WeekdayFmt).uppercase(), 12.sp, FontWeight.SemiBold, color = IosRed, maxLines = 1, shadow = false)
         Txt(today.dayOfMonth.toString(), 32.sp, FontWeight.Medium, lineHeight = 36.sp, shadow = false)
         Spacer(Modifier.height(6.dp))
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -395,7 +397,7 @@ fun CalendarCard(events: List<CalEvent>, today: LocalDate, onClick: () -> Unit, 
 @Composable
 fun WorkCard(name: String, events: List<CalEvent>, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) =
     ButtonCard(onClick, modifier) {
-        Txt(name.uppercase(), 11.sp, FontWeight.SemiBold, alpha = 0.6f, maxLines = 1, shadow = false)
+        Txt(name.uppercase(), 12.sp, FontWeight.SemiBold, alpha = 0.6f, maxLines = 1, shadow = false)
         Spacer(Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             val now = ZonedDateTime.now()
@@ -412,7 +414,7 @@ fun EventRow(e: CalEvent, now: ZonedDateTime, compact: Boolean = false) {
         Spacer(Modifier.width(8.dp))
         Column {
             Txt(e.title, 13.sp, FontWeight.SemiBold, maxLines = 1, shadow = false)
-            Txt(eventTime(e, now).let { if (compact) it.substringBefore('–') else it }, 11.sp, FontWeight.Medium, alpha = 0.6f, maxLines = 1, shadow = false)
+            Txt(eventTime(e, now).let { if (compact) it.substringBefore('–') else it }, 12.sp, FontWeight.Medium, alpha = 0.6f, maxLines = 1, shadow = false)
         }
     }
 }

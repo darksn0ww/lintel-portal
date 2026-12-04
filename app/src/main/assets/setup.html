@@ -12,12 +12,12 @@
   summary { font-weight: 600; padding: 14px 0; cursor: pointer; }
   details > div { padding-bottom: 14px; }
   label { display: block; font-size: 13px; color: #aeaeb2; margin: 10px 0 4px; }
-  input, select { box-sizing: border-box; width: 100%; padding: 11px; border: 0; border-radius: 10px; background: #2c2c2e; color: #fff; font-size: 16px; }
+  input, select { min-height: 44px; box-sizing: border-box; width: 100%; padding: 11px; border: 0; border-radius: 10px; background: #2c2c2e; color: #fff; font-size: 16px; }
   .check { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
   .check input { width: 22px; height: 22px; flex: none; }
   .check label { margin: 0; flex: 1; font-size: 15px; color: #fff; }
   .item { border-top: 1px solid #3a3a3c; margin-top: 12px; padding-top: 4px; }
-  button { border: 0; border-radius: 12px; padding: 10px 14px; background: #3a3a3c; color: #fff; font-size: 15px; }
+  button { min-height: 44px; min-width: 44px; border: 0; border-radius: 12px; padding: 10px 14px; background: #3a3a3c; color: #fff; font-size: 15px; }
   .add { margin-top: 12px; }
   .small { padding: 6px 11px; }
   .info { flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1.5px solid #8e8e93; background: none; color: #8e8e93; font: italic 600 14px/1 Georgia, serif; }
@@ -30,11 +30,14 @@
   #steps button { padding: 15px; }
   #next { flex: 1; background: #0a84ff; font-weight: 600; }
   .found { display: block; width: 100%; text-align: left; margin-top: 8px; }
+  input[type=checkbox] { width: 28px; height: 28px; min-height: 0; flex: none; }
+  .check label { min-height: 44px; display: flex; align-items: center; }
+  a { display: inline-block; padding: 12px 0; }
   .hint { font-size: 13px; color: #8e8e93; }
   textarea { box-sizing: border-box; width: 100%; padding: 11px; border: 0; border-radius: 10px; background: #2c2c2e; color: #fff; font: 16px/1.4 inherit; }
   #report { font: 12px/1.4 ui-monospace, monospace; }
   a { color: #0a84ff; }
-  /* The page follows the look chosen for the TV: Google's tones and pill buttons. */
+  /* The page follows the look chosen for the Portal: Google's tones and pill buttons. */
   body.google { background: #111318; font-family: "Google Sans", Roboto, system-ui, sans-serif; }
   body.google details { background: #1e2025; border-radius: 28px; }
   body.google input, body.google select, body.google textarea { background: #33353a; border-radius: 16px; }
@@ -59,7 +62,7 @@
 </head>
 <body>
 <h1>Lintel settings</h1>
-<p class="hint">Your phone talks to the TV directly over your own Wi-Fi, without encryption. Only do this on a network you trust.</p>
+<p class="hint">Your phone talks to the Portal directly over your own Wi-Fi, without encryption. Only do this on a network you trust.</p>
 <p id="note">Loading…</p>
 <div id="about" hidden><h2 id="step"></h2><p id="why" class="hint"></p></div>
 <button type="button" id="guide" class="add" hidden style="margin: 0 0 12px">Run the setup guide</button>
@@ -67,10 +70,10 @@
 <details id="problem">
   <summary>Report a problem</summary>
   <div>
-    <p class="hint">Nothing is sent by itself. This makes a report about the TV and Lintel for you to read, copy and post. It leaves out names, addresses, links, passwords and tokens, but read it before you share it: anything posted on GitHub is public.</p>
+    <p class="hint">Nothing is sent by itself. This makes a report about the Portal and Lintel for you to read, copy and post. It leaves out names, addresses, links, passwords and tokens, but read it before you share it: anything posted on GitHub is public.</p>
     <label for="happened">What went wrong, and what were you doing?</label>
     <textarea id="happened" rows="4"></textarea>
-    <label for="report">Report from the TV</label>
+    <label for="report">Report from the Portal</label>
     <textarea id="report" rows="12" readonly>Open to load…</textarea>
     <button type="button" class="add" id="copy" disabled>Copy report</button>
     <p id="copied" class="hint" role="status"></p>
@@ -78,7 +81,7 @@
   </div>
 </details>
 <datalist id="entities"></datalist>
-<button id="save" hidden>Save to TV</button>
+<button id="save" hidden>Save to Portal</button>
 <div id="steps" hidden>
   <button type="button" id="back">Back</button>
   <button type="button" id="skip">Skip</button>
@@ -174,7 +177,7 @@ function picker(found, chosen) {
       const tick = el("input", { type: "checkbox", checked: !!saved });
       const label = el("label", {}, e.name || e.id,
         el("div", { className: "hint", textContent: e.id + (e.setting ? " — a device setting, not a light or plug" : "") }));
-      const name = field("Name on the TV", saved ? saved.name : e.name);
+      const name = field("Name on the Portal", saved ? saved.name : e.name);
       name.node.hidden = !saved;
       const line = el("div", { className: "check" }, tick, label);
       const node = el("div", {}, line, name.node);
@@ -189,7 +192,7 @@ function picker(found, chosen) {
     rows.forEach(r => { r.node.hidden = !r.words.includes(want); });
     rows.forEach(r => { r.heading.hidden = !rows.some(o => o.heading === r.heading && !o.node.hidden); });
   };
-  const hint = el("p", { className: "hint", textContent: "Tick only what you're happy for anyone at the TV to switch. " + (sorted
+  const hint = el("p", { className: "hint", textContent: "Tick only what you're happy for anyone at the Portal to switch. " + (sorted
     ? "Device settings, such as a camera's privacy or recording, are left out."
     : "Some switches are settings, such as a camera's privacy or recording.") });
   // Devices already chosen keep their order; new ones go after them.
@@ -224,11 +227,11 @@ function build(c, found) {
           return pick;
         }) : [el("p", { className: "hint", textContent: "Nothing found. Try a nearby town." })]));
       })
-      .catch(() => results.replaceChildren(el("p", { className: "hint", textContent: "The TV couldn't search just now." })));
+      .catch(() => results.replaceChildren(el("p", { className: "hint", textContent: "The Portal couldn't search just now." })));
   };
   town.input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find.onclick(); } };
   section("Weather", town.node, find, results, place.node, auto.node,
-    el("p", { className: "hint", textContent: "Automatic sends the TV's internet address to geojs.io. With neither, the weather is London's." }),
+    el("p", { className: "hint", textContent: "Automatic sends the Portal's internet address to geojs.io. With neither, the weather is London's." }),
     lat.node, lon.node);
 
   const unsplash = field("Unsplash access key", "", { type: "password", placeholder: c.unsplashSaved ? "Saved. Leave blank to keep it" : "" });
@@ -258,7 +261,7 @@ function build(c, found) {
       ...haCameras.map(e => el("option", { value: e.id, textContent: (e.name || e.id) + " (" + e.id + ")" })));
     if (item.entity && !haCameras.some(e => e.id === item.entity)) choose.append(el("option", { value: item.entity, textContent: item.entity }));
     choose.value = item.entity || "";
-    const name = field("Name on the TV", item.name);
+    const name = field("Name on the Portal", item.name);
     // The name Home Assistant uses, less what it adds about the stream.
     choose.onchange = () => {
       const e = haCameras.find(x => x.id === choose.value);
@@ -279,7 +282,7 @@ function build(c, found) {
   const cameras = { read: () => [...picked.read(), ...linked.read()]
     .sort((a, b) => (a.from < 0 ? Infinity : a.from) - (b.from < 0 ? Infinity : b.from)) };
   section("Cameras",
-    el("p", { className: "hint", textContent: "From Home Assistant: no links or passwords on the TV, with live video a few seconds behind." }),
+    el("p", { className: "hint", textContent: "From Home Assistant: no links or passwords on the Portal, with live video a few seconds behind." }),
     ...(haCameras.length ? [] : [el("p", { className: "hint", textContent: "To pick from a list, save the Home Assistant address and token first, then scan the code again." })]),
     ...picked.nodes,
     el("p", { className: "hint", textContent: "By link: any camera that gives an RTSP link. Quicker, and works without Home Assistant." }),
@@ -289,7 +292,7 @@ function build(c, found) {
   const secret = field("Long-lived access token", "", { type: "password", placeholder: ha.tokenSaved ? "Saved. Leave blank to keep it" : "" });
   const climate = entity("Thermostat", ha.climate), temperature = entity("Room temperature sensor", ha.temperature),
     humidity = entity("Humidity sensor", ha.humidity), room = field("Room name", ha.name),
-    control = check("Let the TV change the temperature", ha.heatingControl);
+    control = check("Let the Portal change the temperature", ha.heatingControl);
   const vacuum = entity("Robot vacuum", ha.vacuum), battery = entity("Vacuum battery sensor", ha.battery),
     maps = field("Vacuum maps, separated by commas", ha.maps.join(", ")), mapSelect = entity("Which floor is selected", ha.mapSelect),
     dock = entity("Map of the only dock's floor", ha.dockMap);
@@ -356,17 +359,18 @@ function build(c, found) {
   pickLook();
   section("Layout", el("label", { textContent: "Look" }), look, el("label", { textContent: "Now playing" }), playingStyle, appleBox, googleBox);
 
-  const musicScreen = check("While something is playing, show a dim clock and album art instead of the screensaver", c.musicScreen);
+  const musicScreen = check("While music plays, show a dim screen with the album art and clock", c.musicScreen);
   // One tick for each thing that can be shown on it. true means everything, as first saved.
   const shown = c.musicScreenStatus;
   const ticked = key => shown === true || (Array.isArray(shown) && (shown.includes("all") || shown.includes(key)));
   const choices = [["heating", "Heating"], ["vacuum", "Vacuum"],
     ...(ha.devices || []).map(d => [d.entity, d.name || d.entity])];
   const status = choices.map(([key, label]) => ({ key, box: check(label, ticked(key)) }));
-  section("Screensaver while playing", musicScreen.node, el("label", { textContent: "Show on it" }),
+  section("Music screen", musicScreen.node, el("label", { textContent: "Also show on it" }),
     ...status.map(s => s.box.node), el("p", { className: "hint",
-    textContent: "Lights and plugs you have only just added appear here after saving and scanning again. " +
-      "Starts after two minutes without the remote, while Lintel is on screen. Needs Continue watching and Now playing allowed." }));
+    textContent: "It takes the place of the screensaver while music plays, and starts after two minutes without a touch. " +
+      "Lintel needs access to Continue watching and Now playing for it to work. " +
+      "Lights and plugs you've only just added show up here after you save and scan again." }));
 
   const updates = check("Tell me about new releases", c.updateCheck ?? true), install = check("Install them during the screensaver", c.autoUpdate);
   section("Updates", updates.node, install.node);
@@ -402,9 +406,9 @@ problem.ontoggle = () => {
   if (!problem.open) return;
   fetch("/diagnostics", { headers: { "X-Token": token } })
     .then(async r => { const body = await r.text(); if (!r.ok) throw new Error(body); report.value = body; copy.disabled = false; })
-    .catch(e => { report.value = e.message || "Couldn't reach the TV"; });
+    .catch(e => { report.value = e.message || "Couldn't reach the Portal"; });
 };
-// The clipboard API needs https, which a TV on your own network can't offer, so copy the old way.
+// The clipboard API needs https, which a Portal on your own network can't offer, so copy the old way.
 copy.onclick = () => {
   const box = document.createElement("textarea");
   box.value = "What happened:\n" + (happened.value.trim() || "(not said)") + "\n\n```\n" + report.value + "\n```\n";
@@ -421,8 +425,8 @@ const STEPS = [
   ["Where you are", "For the clock and weather.", ["Clock", "Weather"]],
   ["Wallpaper", "Photos need a free Unsplash key. Without one the background is plain.", ["Wallpaper"]],
   ["Calendar", "Add calendar links for your events, or skip for a month view.", ["Calendars"]],
-  ["Home Assistant", "Optional. It adds your heating, vacuum, lights and cameras. Make a user for the TV with Administrator off, then a token under Security > Long-lived access tokens.", ["Home Assistant"]],
-  ["Your home", "Choose what the TV may show and switch. Leave blank anything you don't have.", ["Heating", "Vacuum", "Lights and plugs"], true],
+  ["Home Assistant", "Optional. It adds your heating, vacuum, lights and cameras. Make a user for the Portal with Administrator off, then a token under Security > Long-lived access tokens.", ["Home Assistant"]],
+  ["Your home", "Choose what the Portal may show and switch. Leave blank anything you don't have.", ["Heating", "Vacuum", "Lights and plugs"], true],
   ["Cameras", "From Home Assistant, or any camera's RTSP link. Skip if you have none.", ["Cameras"]],
   ["Layout", "Everything is shown to start with. Parts with nothing set up stay hidden.", ["Layout"]],
 ];
@@ -437,15 +441,32 @@ const fresh = c => !c.setupDone && !c.place && c.latitude === undefined && c.loc
 const shownSteps = () => STEPS.filter(s => !s[3] || current.homeAssistant.url);
 
 // The list from Home Assistant is a help, not a requirement: without it the page still works.
+// Ties each label to its field, so a screen reader or Voice Control can name it.
+function linkLabels() {
+  const control = "input, select, textarea";
+  let n = 0, g = 0;
+  document.querySelectorAll("label").forEach(l => {
+    if (l.htmlFor || l.querySelector(control)) return;
+    const next = l.nextElementSibling, prev = l.previousElementSibling;
+    let c = null;
+    if (prev && prev.matches(control) && l.parentElement.classList.contains("check")) c = prev;
+    else if (next && next.matches(control)) c = next;
+    else if (next && next.querySelectorAll(control).length === 1) c = next.querySelector(control);
+    if (c) { c.id = c.id || "f" + ++n; l.htmlFor = c.id; }
+    else if (next) { l.id = l.id || "g" + ++g; next.setAttribute("role", "group"); next.setAttribute("aria-labelledby", l.id); }
+  });
+}
 function load() {
   return Promise.all([api("/config"), api("/entities").catch(() => [])]).then(([config, found]) => {
     current = config; entities = found;
     datalist.replaceChildren(...found.map(e => el("option", { value: e.id, label: e.name })));
     form.replaceChildren();
     read = build(config, found);
+    linkLabels();
   });
 }
 function show() {
+  linkLabels();
   const list = shownSteps(), step = at === null ? null : list[at];
   [...form.children].forEach(box => {
     box.hidden = !!step && !step[2].includes(box.dataset.title);
@@ -463,7 +484,7 @@ function show() {
 }
 const send = edit => api("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(edit) });
 function busy(yes) { [back, skip, next, save].forEach(b => { b.disabled = yes; }); }
-function failed(e) { note.textContent = e.message || "Couldn't reach the TV"; busy(false); scrollTo(0, 0); }
+function failed(e) { note.textContent = e.message || "Couldn't reach the Portal"; busy(false); scrollTo(0, 0); }
 
 // Moves to another step, first reading the settings afresh so nothing half typed is carried along.
 function go(to, loaded) {
@@ -477,7 +498,7 @@ function finish() {
   return send({ setupDone: true }).then(() => {
     at = null;
     form.hidden = save.hidden = steps.hidden = about.hidden = guide.hidden = true;
-    note.textContent = "All done. Press Back on the TV. Hold OK on an app there to arrange your favourites.";
+    note.textContent = "All done. Tap Back on the Portal. Touch and hold an app there to arrange your favourites.";
     scrollTo(0, 0);
   }).catch(failed);
 }
@@ -500,7 +521,7 @@ guide.onclick = () => { go(0); };
 save.onclick = () => {
   busy(true);
   send({ ...read(), setupDone: true })
-    .then(() => { note.textContent = "Saved. Press Back on the TV to see it."; form.hidden = save.hidden = guide.hidden = true; })
+    .then(() => { note.textContent = "Saved. Tap Back on the Portal to see it."; form.hidden = save.hidden = guide.hidden = true; })
     .catch(failed)
     .finally(() => scrollTo(0, 0));
 };
@@ -510,7 +531,7 @@ load().then(() => {
   note.textContent = "";
   at = fresh(current) ? 0 : null;
   show();
-}).catch(e => { note.textContent = e.message || "Couldn't reach the TV"; });
+}).catch(e => { note.textContent = e.message || "Couldn't reach the Portal"; });
 </script>
 </body>
 </html>

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -113,12 +114,23 @@ fun CalendarScreen(events: List<CalEvent>, onClose: () -> Unit) {
             )
             // It only ever looks 30 days ahead, so there is no other month to turn to.
             if (touch) Txt("The next 30 days", 12.sp, alpha = 0.55f, shadow = false, modifier = Modifier.padding(start = if (google) 24.dp else 0.dp))
+            // The dots are colours only, so say whose each one is.
+            val key = events.filter { it.calendar.isNotBlank() }.distinctBy { it.color }.take(4)
+            if (key.size > 1) Row(
+                Modifier.padding(top = 4.dp, start = if (google) 24.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                key.forEach { e ->
+                    Box(Modifier.size(8.dp).background(Color(e.color), CircleShape))
+                    Txt(e.calendar, 12.sp, alpha = 0.7f, maxLines = 1, modifier = Modifier.padding(start = 5.dp).widthIn(max = 110.dp), shadow = false)
+                }
+            }
             Spacer(Modifier.height(12.dp))
             Row {
                 weeks.first().forEach { d ->
                     Box(Modifier.width(74.dp), contentAlignment = Alignment.Center) {
                         if (google) Txt(d.format(DowFmt), 12.sp, FontWeight.Medium, color = Tone.Soft, shadow = false)
-                        else Txt(d.format(DowFmt).uppercase(), 11.sp, FontWeight.SemiBold, alpha = 0.45f, shadow = false)
+                        else Txt(d.format(DowFmt).uppercase(), 12.sp, FontWeight.SemiBold, alpha = 0.55f, shadow = false)
                     }
                 }
             }
@@ -140,10 +152,10 @@ fun CalendarScreen(events: List<CalEvent>, onClose: () -> Unit) {
                                     Txt(
                                         day.dayOfMonth.toString(), 16.sp, FontWeight.SemiBold,
                                         color = if (google && day == today) Tone.OnAccent else Color.White,
-                                        alpha = if (inRange) 1f else 0.25f, shadow = false,
+                                        alpha = if (inRange) 1f else 0.4f, shadow = false,
                                     )
                                 }
-                                if (day.dayOfMonth == 1) Txt(day.format(ShortMonthFmt), 9.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
+                                if (day.dayOfMonth == 1) Txt(day.format(ShortMonthFmt), 12.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
                                 Spacer(Modifier.height(4.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                     dots.forEach { Box(Modifier.size(6.dp).background(Color(it), CircleShape)) }
@@ -199,7 +211,8 @@ fun CalendarScreen(events: List<CalEvent>, onClose: () -> Unit) {
 
 private fun timeRange(e: CalEvent, day: LocalDate): String {
     if (e.allDay) return "All day"
-    fun at(t: ZonedDateTime) = if (t.toLocalDate() == day) t.format(HHmm) else "${t.format(DowFmt)} ${t.format(HHmm)}"
+    val spans = e.start.toLocalDate() != e.end.toLocalDate()
+    fun at(t: ZonedDateTime) = if (t.toLocalDate() == day && !spans) t.format(HHmm) else "${t.format(DowFmt)} ${t.format(HHmm)}"
     return "${at(e.start)} – ${at(e.end)}"
 }
 
@@ -219,8 +232,8 @@ private fun EventDetail(e: CalEvent, day: LocalDate) =
                 Txt(e.title, 15.sp, if (google) FontWeight.Medium else FontWeight.SemiBold, maxLines = 2, shadow = false)
                 Txt(timeRange(e, day), 12.sp, FontWeight.Medium, alpha = 0.7f, shadow = false)
                 if (e.location.isNotBlank()) Txt(e.location, 12.sp, alpha = 0.7f, maxLines = 2, shadow = false)
-                if (e.notes.isNotBlank()) Txt(e.notes, if (google) 12.sp else 11.sp, alpha = if (google) 0.7f else 0.55f, maxLines = 4, shadow = false)
-                if (e.calendar.isNotBlank()) Txt(e.calendar, if (google) 12.sp else 11.sp, FontWeight.Medium, alpha = if (google) 0.7f else 0.45f, maxLines = 1, shadow = false)
+                if (e.notes.isNotBlank()) Txt(e.notes, if (google) 12.sp else 12.sp, alpha = if (google) 0.7f else 0.55f, maxLines = 4, shadow = false)
+                if (e.calendar.isNotBlank()) Txt(e.calendar, if (google) 12.sp else 12.sp, FontWeight.Medium, alpha = if (google) 0.7f else 0.6f, maxLines = 1, shadow = false)
             }
         }
     }
@@ -243,7 +256,7 @@ private fun FocusCard(modifier: Modifier, color: Color, corner: Dp, content: @Co
 
 // ---------- Weather ----------
 
-private val Panel = Color.Black.copy(alpha = 0.22f)
+private val Panel = Color.Black.copy(alpha = 0.32f) // dark enough for 4.5:1 text on the lightest sky
 
 private fun compass(degrees: Int) = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")[((degrees + 22) / 45) % 8]
 
@@ -310,7 +323,11 @@ fun WeatherScreen(w: Weather, place: String, onClose: () -> Unit) {
         else listOf(Color(0xFF2C3647), Color(0xFF47546A)),
     )
 
-    Column(Modifier.fillMaxSize().background(backdrop).padding(horizontal = if (google) 28.dp else 40.dp, vertical = if (google) 8.dp else 12.dp)) {
+    Column(Modifier.fillMaxSize().background(backdrop).padding(
+        start = if (google) 28.dp else 40.dp, end = if (google) 28.dp else 40.dp, bottom = if (google) 8.dp else 12.dp,
+        // Back sits at the same height as on the calendar screen.
+        top = if (LocalTouchDevice.current) 0.dp else if (google) 8.dp else 12.dp,
+    )) {
         if (LocalTouchDevice.current) BackBar(onClose)
         if (google) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt("${w.temp}°", 64.sp, FontWeight.Normal, color = Color(0xFFD3E3FD), lineHeight = 70.sp, shadow = false)
@@ -351,14 +368,14 @@ fun WeatherScreen(w: Weather, place: String, onClose: () -> Unit) {
                 ) {
                     Txt(
                         if (i == 0 && chosen == 0) "Now" else h.time.format(HHmm),
-                        if (google) 12.sp else 11.sp, if (google) FontWeight.Medium else FontWeight.SemiBold, color = ink, shadow = false,
+                        if (google) 12.sp else 12.sp, if (google) FontWeight.Medium else FontWeight.SemiBold, color = ink, shadow = false,
                     )
                     Spacer(Modifier.height(5.dp))
                     if (current) Image(weatherIcon(h.code, h.isDay), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(ink))
                     else WIcon(h.code, h.isDay, 20.dp)
                     Spacer(Modifier.height(2.dp))
                     Txt(
-                        if (h.rain >= 10) "${h.rain}%" else " ", 10.sp, FontWeight.SemiBold,
+                        if (h.rain >= 10) "${h.rain}%" else " ", 12.sp, FontWeight.SemiBold,
                         color = if (current) ink else Color(0xFF9AD7FF), shadow = false,
                     )
                     Txt("${h.temp}°", 15.sp, if (google) FontWeight.Medium else FontWeight.SemiBold, color = ink, shadow = false)
@@ -372,14 +389,14 @@ fun WeatherScreen(w: Weather, place: String, onClose: () -> Unit) {
                     .padding(if (google) 14.dp else 8.dp, if (google) 12.dp else 8.dp),
             ) {
                 if (google) Txt("10-day forecast", 13.sp, FontWeight.Medium, Modifier.padding(start = 8.dp), color = Tone.Accent, shadow = false)
-                else Txt("10-DAY FORECAST", 11.sp, FontWeight.SemiBold, Modifier.padding(start = 6.dp), alpha = 0.6f, shadow = false)
+                else Txt("10-DAY FORECAST", 12.sp, FontWeight.SemiBold, Modifier.padding(start = 6.dp, bottom = 4.dp), alpha = 0.8f, shadow = false)
                 val low = w.days.minOfOrNull { it.lo } ?: 0
                 val span = ((w.days.maxOfOrNull { it.hi } ?: 1) - low).coerceAtLeast(1)
                 w.days.forEachIndexed { i, d ->
                     Row(
                         Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(if (google) 20.dp else 8.dp))
                             .background(
-                                if (i != chosen) Color.Transparent else if (google) Color(0xFF3E5F94) else Color.White.copy(alpha = 0.22f),
+                                if (i != chosen) Color.Transparent else if (google) Color(0xFF3E5F94) else Color.White.copy(alpha = 0.10f),
                             )
                             .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
                             .onFocusChanged { if (it.isFocused) chosen = i }
@@ -390,8 +407,8 @@ fun WeatherScreen(w: Weather, place: String, onClose: () -> Unit) {
                     ) {
                         Txt(if (i == 0) "Today" else d.date.format(DowFmt), 13.sp, if (google) FontWeight.Medium else FontWeight.SemiBold, Modifier.width(52.dp), shadow = false)
                         WIcon(d.code, true, 16.dp)
-                        Txt(if (d.rain >= 10) "${d.rain}%" else "", 10.sp, FontWeight.SemiBold, Modifier.width(36.dp).padding(start = 6.dp), color = Color(0xFF9AD7FF), shadow = false)
-                        Txt("${d.lo}°", 13.sp, FontWeight.Medium, Modifier.width(32.dp), alpha = 0.65f, shadow = false)
+                        Txt(if (d.rain >= 10) "${d.rain}%" else "", 12.sp, FontWeight.SemiBold, Modifier.width(36.dp).padding(start = 6.dp), color = Color(0xFF9AD7FF), shadow = false)
+                        Txt("${d.lo}°", 13.sp, FontWeight.Medium, Modifier.width(32.dp), alpha = 0.95f, shadow = false)
                         BoxWithConstraints(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f))) {
                             val from = (d.lo - low).toFloat() / span
                             val width = ((d.hi - d.lo).toFloat() / span).coerceAtLeast(0.04f)
@@ -427,7 +444,7 @@ fun WeatherScreen(w: Weather, place: String, onClose: () -> Unit) {
                                     // "FEELS LIKE" reads as "Feels like" here; UV keeps its capitals.
                                     label.lowercase().replaceFirstChar { it.uppercase() }.replace("Uv ", "UV "),
                                     12.sp, FontWeight.Medium, color = Tone.Accent, shadow = false,
-                                ) else Txt(label, 11.sp, FontWeight.SemiBold, alpha = 0.6f, shadow = false)
+                                ) else Txt(label, 12.sp, FontWeight.SemiBold, alpha = 0.8f, shadow = false)
                                 Txt(value, if (google) 28.sp else 24.sp, if (google) FontWeight.Normal else FontWeight.Medium, maxLines = 1, shadow = false)
                                 if (note.isNotEmpty()) Txt(note, 12.sp, FontWeight.Medium, alpha = 0.8f, maxLines = 1, shadow = false)
                             }

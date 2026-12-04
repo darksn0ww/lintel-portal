@@ -1,8 +1,13 @@
 package io.github.darksn0ww.lintel
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
@@ -117,13 +122,13 @@ fun AmbientScreen(
                         w.days.firstOrNull()?.takeIf { it.sunrise != null && it.sunset != null }
                             ?.let { "Sunrise ${it.sunrise!!.format(HHmm)}  Sunset ${it.sunset!!.format(HHmm)}" },
                     ).joinToString("   ·   "),
-                    15.sp, alpha = 0.45f, maxLines = 1, modifier = Modifier.padding(top = 4.dp), shadow = false,
+                    15.sp, alpha = 0.55f, maxLines = 1, modifier = Modifier.padding(top = 4.dp), shadow = false,
                 )
                 // The days ahead, small and quiet.
                 Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                     w.days.drop(1).take(5).forEach { d ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Txt(d.date.format(DowFmt), 13.sp, FontWeight.Medium, alpha = 0.45f, shadow = false)
+                            Txt(d.date.format(DowFmt), 13.sp, FontWeight.Medium, alpha = 0.55f, shadow = false)
                             Box(Modifier.padding(vertical = 4.dp)) { WIcon(d.code, true, 22.dp) }
                             Txt("${d.hi}° ${d.lo}°", 13.sp, alpha = 0.5f, maxLines = 1, shadow = false)
                         }
@@ -136,34 +141,36 @@ fun AmbientScreen(
             val zoned = ZonedDateTime.now()
             // Everything over the next three days, yours and, while you are home, work's.
             val all = agenda(events, work, zoned)
-            val room = if (playing != null) 4 else 6
+            val room = if (playing != null) 3 else 6
             val next = all.take(room)
             playing?.let { p ->
-                Column(Modifier.fillMaxWidth().background(soft, card).padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().background(soft, card).padding(14.dp, 14.dp, 14.dp, 8.dp)) {
                     Row(
                         Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { latest?.let(openPlaying) } },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val art = remember(p.art) { p.art?.asImageBitmap() }
                         if (art != null) Image(
-                            art, null, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop,
-                            alpha = 0.8f,
+                            art, null, Modifier.size(80.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop,
+                            alpha = 0.85f,
                         )
                         Column(Modifier.padding(start = if (art != null) 12.dp else 4.dp)) {
-                            Txt("Now playing", 12.sp, FontWeight.SemiBold, alpha = 0.45f, shadow = false)
-                            Txt(p.title, 15.sp, FontWeight.Medium, alpha = 0.75f, maxLines = 1, shadow = false)
-                            if (p.subtitle.isNotBlank()) Txt(p.subtitle, 13.sp, alpha = 0.45f, maxLines = 1, shadow = false)
+                            Txt("Now playing", 12.sp, FontWeight.SemiBold, alpha = 0.55f, shadow = false)
+                            Txt(p.title, 16.sp, FontWeight.Medium, alpha = 0.85f, maxLines = 2, shadow = false)
+                            if (p.subtitle.isNotBlank()) Txt(p.subtitle, 13.sp, alpha = 0.6f, maxLines = 1, shadow = false)
                         }
                     }
-                    // Controls that leave the screensaver as it is.
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        AmbientControl(Icons.Rounded.SkipPrevious, "Previous") {
+                    Spacer(Modifier.height(10.dp))
+                    NowPlayingScrubber(p, Modifier.fillMaxWidth())
+                    // Controls that leave the screensaver as it is; the symbols follow the look, as on the home screen.
+                    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        AmbientControl(if (google) Icons.Rounded.SkipPrevious else Icons.Rounded.FastRewind, "Previous") {
                             runCatching { p.controller.transportControls.skipToPrevious() }
                         }
                         AmbientControl(if (p.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (p.playing) "Pause" else "Play") {
                             runCatching { with(p.controller.transportControls) { if (p.playing) pause() else play() } }
                         }
-                        AmbientControl(Icons.Rounded.SkipNext, "Next") {
+                        AmbientControl(if (google) Icons.Rounded.SkipNext else Icons.Rounded.FastForward, "Next") {
                             runCatching { p.controller.transportControls.skipToNext() }
                         }
                     }
@@ -173,7 +180,7 @@ fun AmbientScreen(
                 Modifier.fillMaxWidth().background(soft, card).pointerInput(Unit) { detectTapGestures { openCalendar() } }
                     .padding(16.dp, 12.dp),
             ) {
-                Txt("Up next", 12.sp, FontWeight.SemiBold, alpha = 0.45f, shadow = false)
+                Txt("Up next", 12.sp, FontWeight.SemiBold, alpha = 0.55f, shadow = false)
                 next.forEach { (e, isWork) ->
                     Spacer(Modifier.height(8.dp))
                     Row {
@@ -182,21 +189,21 @@ fun AmbientScreen(
                             Txt(e.title, 15.sp, FontWeight.Medium, alpha = 0.75f, maxLines = 1, shadow = false)
                             Txt(
                                 eventTime(e, zoned) + if (isWork && workName.isNotBlank()) "  ·  $workName" else "",
-                                13.sp, alpha = 0.45f, maxLines = 1, shadow = false,
+                                13.sp, alpha = 0.55f, maxLines = 1, shadow = false,
                             )
                         }
                     }
                 }
                 if (all.size > next.size) {
                     Spacer(Modifier.height(8.dp))
-                    Txt("+${all.size - next.size} more", 13.sp, alpha = 0.45f, shadow = false)
+                    Txt("+${all.size - next.size} more", 13.sp, alpha = 0.55f, shadow = false)
                 }
             }
             if (status.isNotEmpty()) Column(Modifier.fillMaxWidth().background(soft, card).padding(16.dp, 12.dp)) {
-                Txt("At home", 12.sp, FontWeight.SemiBold, alpha = 0.45f, shadow = false)
+                Txt("At home", 12.sp, FontWeight.SemiBold, alpha = 0.55f, shadow = false)
                 status.forEach { (label, value) ->
                     Spacer(Modifier.height(8.dp))
-                    Txt(label, 13.sp, alpha = 0.45f, maxLines = 1, shadow = false)
+                    Txt(label, 13.sp, alpha = 0.55f, maxLines = 1, shadow = false)
                     Txt(value, 16.sp, FontWeight.Medium, alpha = 0.7f, maxLines = 1, shadow = false)
                 }
             }
@@ -213,9 +220,9 @@ private fun AmbientControl(icon: androidx.compose.ui.graphics.vector.ImageVector
     // The newest action: play turns into pause once the music starts, without a new pointer handler.
     val tap by rememberUpdatedState(onTap)
     Box(
-        Modifier.size(48.dp).pointerInput(Unit) { detectTapGestures { tap() } },
+        Modifier.size(64.dp, 48.dp).semantics(mergeDescendants = true) { role = Role.Button }.pointerInput(Unit) { detectTapGestures { tap() } },
         contentAlignment = Alignment.Center,
     ) {
-        Image(icon, label, Modifier.size(30.dp), colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.75f)))
+        Image(icon, label, Modifier.size(32.dp), colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.75f)))
     }
 }

@@ -363,7 +363,7 @@ private fun SidePanel(m: PanelModel, sizing: Modifier, onExpand: () -> Unit, onC
                         h.nextAt?.let { "Next ${clockTime(it)} → ${deg(h.nextTarget)}" },
                         h.humidity?.let { "${it.roundToInt()}% humidity" },
                     ).joinToString(" · ")
-                    Txt(m.target?.let { "Setting ${deg(it)}…" } ?: m.stale?.let { "Stale · $it" } ?: extra, 11.sp, color = Dim, maxLines = 1, shadow = false)
+                    Txt(m.target?.let { "Setting ${deg(it)}…" } ?: m.stale?.let { "Stale · $it" } ?: extra, 12.sp, color = Dim, maxLines = 1, shadow = false)
                 }
                 m.adjust?.let { adjust ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -471,7 +471,7 @@ private fun FullHome(m: PanelModel, sizing: Modifier, onShrink: () -> Unit, onCl
                         Dial(h, if (touch) 196.dp else 164.dp, if (touch) 17.dp else 15.dp) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (h.active || h.cooling) {
-                                    Txt(if (h.cooling) "COOLING" else "HEATING", 11.sp, FontWeight.Bold, color = tint(h, Dim), shadow = false)
+                                    Txt(if (h.cooling) "COOLING" else "HEATING", 12.sp, FontWeight.Bold, color = tint(h, Dim), shadow = false)
                                 }
                                 Txt(deg(h.current), if (touch) 42.sp else 36.sp, FontWeight.SemiBold, shadow = false)
                                 Txt(setting(h), if (touch) 14.sp else 12.sp, FontWeight.Medium, color = Dim, shadow = false)
@@ -559,7 +559,7 @@ private fun Chip(icon: ImageVector, color: Color, title: String, value: String) 
         Spacer(Modifier.width(8.dp))
         Column {
             Txt(title, if (touch) 13.sp else 12.sp, FontWeight.SemiBold, maxLines = 1, shadow = false)
-            Txt(value, if (touch) 12.sp else 11.sp, FontWeight.Medium, color = Dim, maxLines = 1, shadow = false)
+            Txt(value, if (touch) 12.sp else 12.sp, FontWeight.Medium, color = Dim, maxLines = 1, shadow = false)
         }
     }
 }
@@ -854,7 +854,7 @@ private fun DeviceTile(d: HaDevice, on: Boolean?, modifier: Modifier, onClick: (
             Column {
                 Txt(d.name, 12.sp, FontWeight.SemiBold, color = text, maxLines = 1, shadow = false)
                 Txt(
-                    when (on) { true -> "On"; false -> "Off"; null -> "No response" }, 11.sp, FontWeight.Medium,
+                    when (on) { true -> "On"; false -> "Off"; null -> "No response" }, 12.sp, FontWeight.Medium,
                     color = if (lit) Color(0xFF636366) else Dim, maxLines = 1, shadow = false,
                 )
             }

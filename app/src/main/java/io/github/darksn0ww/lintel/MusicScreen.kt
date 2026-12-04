@@ -154,7 +154,7 @@ fun MusicScreen(track: NowPlaying, weather: Weather?, place: String, status: Lis
             Txt(track.title, 20.sp, if (LocalGoogle.current) FontWeight.Medium else FontWeight.SemiBold, alpha = 0.65f, maxLines = 1, shadow = false)
             Txt(
                 listOfNotNull(track.subtitle.ifEmpty { null }, if (track.playing) null else "Paused").joinToString(" · "),
-                15.sp, alpha = 0.45f, maxLines = 1, shadow = false,
+                15.sp, alpha = 0.55f, maxLines = 1, shadow = false,
             )
         }
         Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.End) {
@@ -165,7 +165,7 @@ fun MusicScreen(track: NowPlaying, weather: Weather?, place: String, status: Lis
                     if (google) Modifier.background(Color(0xFF14161A), RoundedCornerShape(20.dp)).padding(14.dp, 6.dp) else Modifier,
                     horizontalAlignment = Alignment.End,
                 ) {
-                    Txt(if (google) label else label.uppercase(), 11.sp, FontWeight.SemiBold, alpha = 0.35f, maxLines = 1, shadow = false)
+                    Txt(if (google) label else label.uppercase(), 12.sp, FontWeight.SemiBold, alpha = 0.55f, maxLines = 1, shadow = false)
                     Txt(value, 17.sp, FontWeight.Medium, alpha = 0.55f, maxLines = 1, shadow = false)
                 }
                 Spacer(Modifier.height(if (google) 8.dp else 10.dp))
@@ -178,7 +178,7 @@ fun MusicScreen(track: NowPlaying, weather: Weather?, place: String, status: Lis
                     Spacer(Modifier.width(10.dp))
                     Txt("${w.temp}°  ${weatherLabel(w.code)}", 20.sp, FontWeight.Medium, alpha = 0.55f, shadow = false)
                 }
-                if (place.isNotBlank()) Txt(place, 13.sp, alpha = 0.4f, maxLines = 1, shadow = false)
+                if (place.isNotBlank()) Txt(place, 13.sp, alpha = 0.55f, maxLines = 1, shadow = false)
                 Spacer(Modifier.height(10.dp))
             }
             Txt("${now.format(WeekdayFmt)} ${now.format(DayMonthFmt)}", 18.sp, FontWeight.Medium, alpha = 0.55f, shadow = false)

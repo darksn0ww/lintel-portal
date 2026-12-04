@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -177,6 +178,8 @@ fun PinGate(onClose: () -> Unit, content: @Composable () -> Unit) {
         true
     }
 
+    // A touchscreen has no Back key, so give it a button.
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().background(screenColour()).then(numberKeys),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -237,6 +240,8 @@ fun PinGate(onClose: () -> Unit, content: @Composable () -> Unit) {
     LaunchedEffect(Unit) {
         delay(80)
         if (!touch) runCatching { focus.requestFocus() }
+    }
+    if (LocalTouchDevice.current) BackBar(onClose, Modifier.align(Alignment.TopStart).padding(start = 40.dp))
     }
 }
 

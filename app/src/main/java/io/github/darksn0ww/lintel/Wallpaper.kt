@@ -140,7 +140,7 @@ fun WallpaperLayer(photo: Photo?) {
         }
         photo?.takeIf { it.author.isNotEmpty() }?.let {
             Txt(
-                "Photo: ${it.author} / Unsplash", 10.sp, alpha = 0.55f,
+                "Photo: ${it.author} / Unsplash", 11.sp, alpha = 0.55f,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 10.dp),
             )
         }

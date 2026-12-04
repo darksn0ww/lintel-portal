@@ -137,6 +137,11 @@ fun TileRow(
 /** The home-screen wobble while apps are being rearranged. */
 @Composable
 private fun Modifier.wobble(index: Int): Modifier {
+    // Animations switched off in the system settings: no wobble.
+    val still = android.provider.Settings.Global.getFloat(
+        androidx.compose.ui.platform.LocalContext.current.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+    ) == 0f
+    if (still) return this
     val angle = rememberInfiniteTransition(label = "wobble").animateFloat(
         initialValue = -1.6f, targetValue = 1.6f,
         animationSpec = infiniteRepeatable(tween(130 + index % 3 * 15, easing = LinearEasing), RepeatMode.Reverse),
@@ -309,7 +314,7 @@ fun RecentTile(r: Recent, modifier: Modifier = Modifier, onClick: () -> Unit) {
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
             Txt(r.title, 12.sp, FontWeight.SemiBold, maxLines = 1, shadow = false)
-            Txt(listOf(r.subtitle, app).filter { it.isNotEmpty() }.joinToString(" · "), 10.sp, FontWeight.Medium, alpha = 0.7f, maxLines = 1, shadow = false)
+            Txt(listOf(r.subtitle, app).filter { it.isNotEmpty() }.joinToString(" · "), 12.sp, FontWeight.Medium, alpha = 0.7f, maxLines = 1, shadow = false)
             if (r.duration > 0) {
                 Spacer(Modifier.height(5.dp))
                 Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {

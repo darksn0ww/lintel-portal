@@ -135,7 +135,7 @@ fun PixelClock(modifier: Modifier, onClick: () -> Unit) {
             drawCircle(Pale, 3.dp.toPx(), centre)
         }
         Txt(
-            "${now.format(DayShort)} ${now.dayOfMonth}", 11.sp, FontWeight.Bold,
+            "${now.format(DayShort)} ${now.dayOfMonth}", 12.sp, FontWeight.Bold,
             Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).background(Blue, CircleShape).padding(8.dp, 2.dp),
             color = Ink, shadow = false,
         )
@@ -171,7 +171,7 @@ fun PixelWeather(w: Weather?, place: String, onClick: () -> Unit, modifier: Modi
                         Spacer(Modifier.height(2.dp))
                         WIcon(d.code, true, 15.dp)
                         Spacer(Modifier.height(2.dp))
-                        Txt(if (today) "Now" else d.date.format(DayShort), 11.sp, FontWeight.Medium, color = text, shadow = false)
+                        Txt(if (today) "Now" else d.date.format(DayShort), 12.sp, FontWeight.Medium, color = text, shadow = false)
                     }
                 }
             }
@@ -193,7 +193,7 @@ fun PixelCalendar(events: List<CalEvent>, hasCalendars: Boolean, onClick: () -> 
                     Txt("${today.dayOfMonth}", 20.sp, FontWeight.Medium, color = Ink, shadow = false)
                 }
                 Spacer(Modifier.height(3.dp))
-                Txt(today.format(MonthName), 11.sp, color = Soft, maxLines = 1, shadow = false)
+                Txt(today.format(MonthName), 12.sp, color = Soft, maxLines = 1, shadow = false)
             }
             Spacer(Modifier.width(12.dp))
             if (hasCalendars) Agenda(events, Modifier.weight(1f))
@@ -232,7 +232,7 @@ private fun Agenda(events: List<CalEvent>, modifier: Modifier) {
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Txt(e.title, 12.sp, FontWeight.Medium, maxLines = 1, shadow = false)
-                    Txt(eventTime(e, now), 11.sp, color = Soft, maxLines = 1, shadow = false)
+                    Txt(eventTime(e, now), 12.sp, color = Soft, maxLines = 1, shadow = false)
                 }
             }
         }
@@ -252,7 +252,7 @@ private fun MonthGrid(today: LocalDate, modifier: Modifier) {
                         Modifier.size(17.dp).then(if (day == today.dayOfMonth) Modifier.background(Blue, CircleShape) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (day > 0) Txt("$day", 10.sp, color = if (day == today.dayOfMonth) Ink else Soft, shadow = false)
+                        if (day > 0) Txt("$day", 12.sp, color = if (day == today.dayOfMonth) Ink else Soft, shadow = false)
                     }
                 }
             }
@@ -270,7 +270,7 @@ fun PixelHeating(state: HeatingState?, onClick: (() -> Unit)?, modifier: Modifie
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
             when {
                 state is HeatingState.Linking -> {
-                    Txt("login.tado.com/oauth2/device", 11.sp, color = accent, shadow = false)
+                    Txt("login.tado.com/oauth2/device", 12.sp, color = accent, shadow = false)
                     Spacer(Modifier.height(10.dp))
                     Txt(state.code, 20.sp, FontWeight.Bold, maxLines = 1, shadow = false)
                 }

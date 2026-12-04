@@ -174,6 +174,7 @@ data class NowPlaying(
     val position: Long = -1,
     val updated: Long = 0, // SystemClock.elapsedRealtime() when the position was true
     val speed: Float = 1f,
+    val seekable: Boolean = false, // the app lets other controllers seek, so the bar can be dragged
 )
 
 /**
@@ -221,6 +222,7 @@ object NowPlayingStore {
             position = state?.position ?: -1,
             updated = state?.lastPositionUpdateTime ?: 0,
             speed = state?.playbackSpeed?.takeIf { it > 0 } ?: 1f,
+            seekable = state != null && state.actions and PlaybackState.ACTION_SEEK_TO != 0L,
         )
     }
 }
