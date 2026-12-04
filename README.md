@@ -124,6 +124,39 @@ screen, because they are designed for a big screen. What I found on the Portal t
 | Apple TV (the TV build) | **Crashes on launch.** A divide by zero in Apple's own native library, which seems to depend on a TV display the Portal doesn't have. Nothing to install will fix it |
 | YouTube (the TV build) | **Won't install:** it needs Android 12L, and the Portal has Android 10. A web wrapper around `youtube.com/tv` is one way round; none is included here |
 
+### Installing a TV app with adb
+
+You need the computer you used for setup, with the Portal plugged in by USB (or on Wi-Fi debugging).
+
+1. **Find the TV build on [APKMirror](https://www.apkmirror.com/).** Search for the app name and pick the
+   entry marked **(Android TV)**. For example, [Spotify (Android TV)](https://www.apkmirror.com/apk/spotify-ab/spotify-music-for-android-tv-android-tv/)
+   and [Plex (Android TV)](https://www.apkmirror.com/apk/plex-inc/plex-stream-movies-tv-android-tv/).
+   Check the version's **minimum Android** line: the Portal has Android 10, so anything that asks for Android 11
+   or newer won't install.
+2. **Pick the right variant.** The 10-inch Portal is **arm64**, so choose `arm64-v8a`, or `arm64-v8a + arm-v7a`.
+   Any screen density is fine. Download the file.
+3. **Check that it's connected:** `adb devices` should list the Portal.
+4. **If you downloaded a plain `.apk`,** install it with:
+
+       adb install -r the-app.apk
+
+5. **If you downloaded a bundle** (`.apkm`, `.xapk` or `.apks`, which APKMirror uses for apps built as several
+   pieces), it is a zip file. Unzip it and install every `.apk` inside together:
+
+       unzip the-app.apkm -d the-app
+       adb install-multiple -r the-app/*.apk
+
+   I haven't tried the bundle route on a Portal yet. If it fails, please
+   [open an issue](https://github.com/darksn0ww/lintel-portal/issues) with the error.
+6. **Open it** from **All apps** in Lintel. Add it to your favourites by pressing and holding it.
+
+If `adb install` says `INSTALL_FAILED_OLDER_SDK`, the app needs a newer Android than the Portal has.
+`INSTALL_FAILED_NO_MATCHING_ABIS` means you picked the wrong CPU variant. `INSTALL_FAILED_UPDATE_INCOMPATIBLE`
+means a copy with a different signature is already installed: uninstall it first with `adb uninstall <package>`.
+
+APKMirror says it checks that each file is signed by the app's real developer, but you are still installing
+software from outside any store, so only use apps you trust.
+
 To copy an app you already have on your own TV, `adb pull` its APK from the TV and `adb install` it on the Portal.
 Apps downloaded from unofficial places are your own risk. Lintel opens any app that has a launcher entry,
 including on a touch device.
