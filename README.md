@@ -6,6 +6,8 @@ A calm, ad-free, touch-friendly home screen for the **Facebook Portal**, with yo
 cameras, smart home and music on it. It is [Lintel](https://github.com/darksn0ww/lintel), the home screen
 for Google TV, adapted for a 10-inch touch screen with no remote. Written in Kotlin with Compose.
 
+**Website: [lintel.brwn.is/portal](https://lintel.brwn.is/portal/)**
+
 **[Quick setup](#quick-setup)** · [Features](#features) · [Supported devices](#supported-devices) ·
 [Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Work calendar](#work-calendar-while-youre-home) ·
 [Permissions](#permissions) · [Security](#security) · [Bug reports](#bug-reports) · [Known limits](#known-limits)
