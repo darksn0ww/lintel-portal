@@ -2,7 +2,7 @@ package io.github.darksn0ww.lintel
 
 import org.json.JSONObject
 
-val WIDGETS = listOf("clock", "weather", "heating", "work", "calendar")
+val WIDGETS = listOf("clock", "weather", "heating", "alternate", "calendar")
 val ROWS = listOf("favourites", "playing", "recent", "cameras", "inputs", "apps")
 
 /** What the home screen shows and in what order. A part left out of a list is hidden. */
@@ -11,7 +11,8 @@ data class Layout(val widgets: List<String> = WIDGETS, val rows: List<String> = 
         fun from(j: JSONObject?): Layout {
             fun pick(key: String, all: List<String>): List<String> {
                 val chosen = j?.optJSONArray(key) ?: return all
-                return (0 until chosen.length()).map { chosen.optString(it) }.filter { it in all }.distinct()
+                // "work" is what the alternate calendar's widget was called before.
+                return (0 until chosen.length()).map { chosen.optString(it).let { w -> if (w == "work") "alternate" else w } }.filter { it in all }.distinct()
             }
             val rows = pick("rows", ROWS)
             // Without favourites or apps there would be no way to open anything.
@@ -37,7 +38,7 @@ data class GoogleLayout(
             val usual = GoogleLayout()
             fun pick(key: String, all: List<String>, otherwise: List<String>): List<String> {
                 val chosen = j?.optJSONArray(key) ?: return otherwise
-                return (0 until chosen.length()).map { chosen.optString(it) }.filter { it in all }.distinct()
+                return (0 until chosen.length()).map { chosen.optString(it).let { w -> if (w == "work") "alternate" else w } }.filter { it in all }.distinct()
             }
             val apps = pick("apps", GOOGLE_APPS, usual.apps)
             return GoogleLayout(

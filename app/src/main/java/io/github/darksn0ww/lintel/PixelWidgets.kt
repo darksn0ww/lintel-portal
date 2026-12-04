@@ -202,9 +202,9 @@ fun PixelCalendar(events: List<CalEvent>, hasCalendars: Boolean, onClick: () -> 
     }
 }
 
-/** The work calendar, in the pill style; only while you are home. It opens the calendar. */
+/** The alternate calendar, in the pill style; only while you are home. It opens the calendar. */
 @Composable
-fun PixelWork(name: String, events: List<CalEvent>, onClick: () -> Unit, modifier: Modifier) {
+fun PixelAlt(name: String, events: List<CalEvent>, onClick: () -> Unit, modifier: Modifier) {
     PixelCard(onClick, modifier, Surface1) {
         Column(Modifier.fillMaxSize().padding(14.dp)) {
             Txt(name, 14.sp, FontWeight.Medium, color = Blue, maxLines = 1, shadow = false)

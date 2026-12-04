@@ -3,10 +3,11 @@ package io.github.darksn0ww.lintel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.json.JSONObject
 import org.junit.Test
 import java.time.ZonedDateTime
 
-class WorkCalendarTest {
+class AlternateCalendarTest {
     private val min = 60_000L
 
     @Test fun onlyHomeOrOnCountsAsHome() {
@@ -52,11 +53,11 @@ class WorkCalendarTest {
             event("Day after tomorrow", now.plusDays(2)),
             event("Too far", now.plusDays(3)),
         )
-        val work = listOf(event("Stand-up", now.plusMinutes(30)), event("Going on", now.minusMinutes(30)))
-        val both = agenda(mine, work, now)
+        val other = listOf(event("Stand-up", now.plusMinutes(30)), event("Going on", now.minusMinutes(30)))
+        val both = agenda(mine, other, now)
         assertEquals(listOf("Going on", "Stand-up", "Lunch", "Day after tomorrow"), both.map { it.first.title })
         assertEquals(listOf(true, true, false, false), both.map { it.second })
-        // Away: none of work's.
+        // Away: none of other's.
         assertEquals(listOf("Lunch", "Day after tomorrow"), agenda(mine, null, now).map { it.first.title })
     }
 
@@ -65,5 +66,17 @@ class WorkCalendarTest {
         val tomorrow = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
         val list = agenda(listOf(event("Timed", tomorrow)), listOf(event("Holiday", tomorrow, 24, allDay = true)), now)
         assertEquals(listOf("Holiday", "Timed"), list.map { it.first.title })
+    }
+
+    @Test fun oldWorkCalendarSettingsStillWork() {
+        val old = Config.parse(JSONObject("""{"workCalendar":{"name":"Work","calendars":["a"],"entity":"person.me"},"layout":{"widgets":["work","calendar"]},"googleLayout":{"widgets":["work"]}}"""))
+        assertEquals(AlternateCalendar("Work", listOf("a"), "person.me"), old.alternate)
+        assertEquals(listOf("alternate", "calendar"), old.layout.widgets)
+        assertEquals(listOf("alternate"), GoogleLayout.from(JSONObject("""{"widgets":["work"]}""")).widgets)
+    }
+
+    @Test fun newKeyWinsOverTheOldOne() {
+        val c = Config.parse(JSONObject("""{"alternateCalendar":{"calendars":["new"],"entity":"person.me"},"workCalendar":{"calendars":["old"],"entity":"person.me"}}"""))
+        assertEquals(listOf("new"), c.alternate?.calendars)
     }
 }

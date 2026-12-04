@@ -59,8 +59,8 @@ fun encodedLogin(link: String): String {
     return link.substring(0, start + 3) + authority.substring(0, at).replace("@", "%40") + authority.substring(at) + after.substring(end)
 }
 
-/** A calendar that shows only while [entity] (a person, or a switch) says you are home. */
-data class WorkCalendar(val name: String, val calendars: List<String>, val entity: String)
+/** A calendar that shows only while [entity] (a person, or a switch) says you are at home, or wherever it tracks. */
+data class AlternateCalendar(val name: String, val calendars: List<String>, val entity: String)
 
 data class Config(
     val loaded: Boolean = false,
@@ -74,7 +74,7 @@ data class Config(
     val latitude: Double = 51.5,
     val longitude: Double = -0.12,
     val calendars: List<String> = emptyList(),
-    val work: WorkCalendar? = null,
+    val alternate: AlternateCalendar? = null,
     val cameras: List<Camera> = emptyList(),
     val snapshotSeconds: Int = 15,
     val nest: NestConfig? = null,
@@ -142,7 +142,7 @@ data class Config(
         private fun JSONArray?.strings(): List<String> =
             if (this == null) emptyList() else (0 until length()).map { getString(it) }
 
-        private fun parse(j: JSONObject) = Config(
+        internal fun parse(j: JSONObject) = Config(
             loaded = true,
             place = j.optString("place"),
             unsplashKey = j.optString("unsplashKey"),
@@ -153,8 +153,9 @@ data class Config(
             latitude = j.optDouble("latitude", 51.5),
             longitude = j.optDouble("longitude", -0.12),
             calendars = j.optJSONArray("calendars").strings(),
-            work = j.optJSONObject("workCalendar")?.let { w ->
-                WorkCalendar(w.optString("name").ifBlank { "Work" }, w.optJSONArray("calendars").strings(), w.optString("entity"))
+            // "workCalendar" is what this was called before: configs that still use it keep working.
+            alternate = (j.optJSONObject("alternateCalendar") ?: j.optJSONObject("workCalendar"))?.let { w ->
+                AlternateCalendar(w.optString("name").ifBlank { "Other" }, w.optJSONArray("calendars").strings(), w.optString("entity"))
             }?.takeIf { it.calendars.isNotEmpty() && it.entity.isNotBlank() },
             cameras = j.optJSONArray("cameras")?.let { a ->
                 (0 until a.length()).mapNotNull {
