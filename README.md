@@ -6,6 +6,8 @@ A calm, ad-free, touch-friendly home screen for the **Facebook Portal**, with yo
 cameras, smart home and music on it. It is [Lintel](https://github.com/darksn0ww/lintel), the home screen
 for Google TV, adapted for a 10-inch touch screen with no remote. Written in Kotlin with Compose.
 
+**Website: [lintel.brwn.is/portal](https://lintel.brwn.is/portal/)**
+
 **[Quick setup](#quick-setup)** · [Features](#features) · [Supported devices](#supported-devices) ·
 [Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Work calendar](#work-calendar-while-youre-home) ·
 [Permissions](#permissions) · [Security](#security) · [Bug reports](#bug-reports) · [Known limits](#known-limits)
@@ -84,11 +86,11 @@ One command, run on a computer with the Portal plugged into it by USB. Nothing n
 
 **macOS or Linux** (Terminal):
 
-    curl -fsSL https://portal.brwn.is/setup.sh | bash
+    curl -fsSL https://lintel.brwn.is/portal/setup.sh | bash
 
 **Windows** (PowerShell, **not yet tried on a real PC**):
 
-    irm https://portal.brwn.is/setup.ps1 | iex
+    irm https://lintel.brwn.is/portal/setup.ps1 | iex
 
 Those short links redirect to the latest [release](https://github.com/darksn0ww/lintel-portal/releases/latest). To skip the redirect, use
 `https://github.com/darksn0ww/lintel-portal/releases/latest/download/setup.sh` (or `setup.ps1`) instead.
