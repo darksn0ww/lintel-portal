@@ -24,7 +24,7 @@ a second calendar tile, one screensaver and exact weather from your Home Assista
 ### One screensaver
 
 - A dim clock with the weather and album art. A **master switch**, plus two ways to start it: **while music plays**
-  (after 2 minutes without a touch, by default) and **when idle** (after 5 minutes, music or not).
+  (after 2 minutes without a touch, by default) and **When idle** (after 5 minutes, music or not).
   Both times are yours to set.
 
 ### Weather from your Home Assistant home
@@ -34,6 +34,7 @@ a second calendar tile, one screensaver and exact weather from your Home Assista
 
 ### Fixes and polish
 
+- **Calendars refresh straight away** when the screen wakes or you come home, so you don't see old events. This can be turned off.
 - **Updating works on Android 10 and earlier:** the update's signature was being read wrongly, so every update was refused.
 - The weather card keeps the temperature on one line, so a two-digit or negative temperature no longer wraps its degree sign and pushes the forecast off the card.
 - **Every setting is on the phone page,** except your favourites, which you arrange on the Portal itself.
