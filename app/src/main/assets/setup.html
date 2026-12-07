@@ -265,10 +265,14 @@ function build(c, found) {
     .map(([key, name]) => ({ key, ...check(name, (sc.days || ["mon", "tue", "wed", "thu", "fri"]).includes(key)) }));
   const fromTime = field("From", sc.from || "09:00", { type: "time" }), toTime = field("Until", sc.to || "17:00", { type: "time" });
   const where = entity("Only while this Home Assistant person or switch is home (optional)", sc.entity);
+  // The days, hours and person only matter on a schedule.
+  const scheduleBits = [el("label", { textContent: "Days (for a schedule)" }), ...weekdays.map(d => d.node), fromTime.node, toTime.node];
+  const showBits = () => scheduleBits.forEach(n => { n.hidden = mode.value !== "schedule"; });
+  mode.onchange = showBits; showBits();
   section("Calendars", ...calendars.nodes, el("h3", { textContent: "Second calendar tile" }),
     el("p", { className: "hint", textContent: "Calendars set to the second tile appear on a tile of their own, not in the main calendar. Choose when it shows. With a schedule, pick the days and hours; with a person or switch as well, it shows only during the schedule and while they are home. Hours that end earlier than they start run past midnight." }),
     secondName.node, el("label", { textContent: "Show the second tile" }), mode,
-    el("label", { textContent: "Days (for a schedule)" }), ...weekdays.map(d => d.node), fromTime.node, toTime.node, where.node);
+    ...scheduleBits, where.node);
 
   // Two ways to add a camera: pick one Home Assistant has, or give its own RTSP link.
   const haCameras = found.filter(e => e.id.startsWith("camera."));
@@ -339,7 +343,7 @@ function build(c, found) {
     el("p", { className: "hint", textContent: "The camera appears over what you're watching when the doorbell is pressed. Motion is off unless you add it." }),
     ...alerts.nodes);
 
-  const widgets = order(["clock", "weather", "heating", "calendar"], c.layout.widgets,
+  const widgets = order(["clock", "weather", "heating", "alternate", "calendar"], c.layout.widgets,
     { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar", calendar: "Calendar" });
   const rows = order(["favourites", "playing", "recent", "cameras", "inputs", "apps"], c.layout.rows,
     { favourites: "Favourites", playing: "Now playing", recent: "Continue watching", cameras: "Cameras", inputs: "Inputs", apps: "Apps" });
@@ -358,7 +362,7 @@ function build(c, found) {
   const g = c.googleLayout;
   const homeList = order(["widgets", "favourites", "playing", "recent", "cameras", "inputs"], g.home,
     { recent: "Continue watching", favourites: "Your favourites", playing: "Now playing, as a row", widgets: "Widgets", cameras: "Camera previews", inputs: "Inputs" });
-  const homeWidgets = order(["clock", "weather", "heating", "calendar"], g.widgets,
+  const homeWidgets = order(["clock", "weather", "heating", "alternate", "calendar"], g.widgets,
     { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar", calendar: "Calendar" });
   const appsPage = order(["favourites", "all", "inputs"], g.apps, { favourites: "Your favourites again", all: "Other apps", inputs: "Inputs" });
   const smartPage = order(["heating", "vacuum", "lights", "cameras"], g.smart,

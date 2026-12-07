@@ -153,4 +153,13 @@ class AlternateCalendarTest {
             assertFalse(ok.getJSONObject("alternateCalendar").has("schedule"))
         }
     }
+
+    @Test fun anUnknownModeIsNotAlwaysOn() {
+        assertEquals(null, alternateFrom(JSONObject("""{"calendars":["a"],"mode":"bogus"}""")))
+    }
+
+    @Test fun anEmptySecondTileDoesNotBlockOtherSaves() {
+        val edit = JSONObject("""{"calendars":[],"secondCalendar":{"mode":"schedule","days":[],"from":"","to":""}}""")
+        assertFalse(applyEdit(JSONObject(), edit).has("alternateCalendar"))
+    }
 }

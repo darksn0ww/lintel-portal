@@ -209,9 +209,10 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         }
         fun open() = (alt.schedule?.active(LocalDateTime.now()) ?: true) && (!located || presence.home(SystemClock.elapsedRealtime()))
         while (true) {
+            val inSchedule = alt.schedule?.active(LocalDateTime.now()) ?: true
             // Out of schedule, or gone stale while asleep: off the screen before Home Assistant has even been asked.
-            if (!open()) forget()
-            if (alt.schedule?.active(LocalDateTime.now()) ?: true) {
+            if (!inSchedule || !open()) forget()
+            if (inSchedule) {
                 if (home != null && located) {
                     val state = withContext(Dispatchers.IO) { runCatching { home.find(alt.entity)?.state }.getOrNull() }
                     presence.update(state, SystemClock.elapsedRealtime())

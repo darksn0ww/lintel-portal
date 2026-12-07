@@ -45,7 +45,7 @@ data class AlternateCalendar(val name: String, val calendars: List<String>, val 
  * or hours, or (as before there was a schedule) no location entity.
  */
 fun alternateFrom(w: JSONObject): AlternateCalendar? {
-    val mode = w.optString("mode")
+    val mode = w.optString("mode").takeIf { it in listOf("off", "always", "schedule") }.orEmpty()
     if (mode == "off") return null
     val calendars = w.optJSONArray("calendars")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
     val entity = w.optString("entity")

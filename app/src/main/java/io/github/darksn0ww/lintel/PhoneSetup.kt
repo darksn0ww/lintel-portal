@@ -116,7 +116,8 @@ fun applyEdit(current: JSONObject, edit: JSONObject): JSONObject {
         }
         out.put("calendars", JSONArray(rows.filter { !it.second }.map { it.first }))
         val second = JSONObject(secondOf(current).toString())
-        edit.optJSONObject("secondCalendar")?.let { s ->
+        // A half-filled second tile mustn't stop other things being saved while it has nothing on it.
+        edit.optJSONObject("secondCalendar")?.takeIf { rows.any { it.second } }?.let { s ->
             second.put("name", s.optString("name").trim().take(30).ifEmpty { "Other" })
             val mode = s.optString("mode")
             if (mode !in listOf("off", "always", "schedule")) throw Refused("Choose whether the second calendar is off, always on or on a schedule")
