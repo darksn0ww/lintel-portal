@@ -593,7 +593,8 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                 }
             },
         ) {
-            if (!dim || !(config.musicScreen && music)) WallpaperLayer(photo) // the ambient screen sits over it
+            val musicDim = dim && track != null && music && config.musicScreen
+            if (!musicDim) WallpaperLayer(photo) // the ambient screen sits over it
             if (!dim && google) HeroBackdrop(hero)
             if (panelOpen && panel != null) {
                 SmartHomePanel(panel, heating, onHeatingChanged = { heatingNudge++ }) { panelOpen = false }
@@ -601,7 +602,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
             val fc = fullCam
             val onNow = track
             // The music screen only where it is switched on: else the dimmed screen, with the music on it.
-            if (dim && onNow != null && music && config.musicScreen) {
+            if (musicDim && onNow != null) {
                 val reading = (heating as? HeatingState.Reading)?.heating
                 val status = statusLines(config.musicScreenStatus, reading, homeStatus)
                 MusicScreen(onNow, weather, config.place.ifBlank { foundPlace }, status, ::wake)

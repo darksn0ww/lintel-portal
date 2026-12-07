@@ -52,7 +52,7 @@ import org.json.JSONObject
 import java.time.LocalDateTime
 
 /** Keys that control playback or sound, which should work without waking the screen. */
-private val PLAYBACK_KEYS = setOf(
+internal val PLAYBACK_KEYS = setOf(
     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
     KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_STOP,
     KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND,

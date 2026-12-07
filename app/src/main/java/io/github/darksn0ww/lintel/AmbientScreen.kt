@@ -94,6 +94,8 @@ fun AmbientScreen(
             // Over the wallpaper, dark enough that it is a night light and not a lamp.
             .background(Color(0xD9000000))
             .onPreviewKeyEvent { e ->
+                // Play, pause, skip and volume work without waking it, as on the music screen.
+                if (e.key.nativeKeyCode in PLAYBACK_KEYS) return@onPreviewKeyEvent false
                 if (e.type == KeyEventType.KeyUp) wake()
                 true
             }
