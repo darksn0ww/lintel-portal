@@ -159,7 +159,11 @@ object AutoUpdate {
 
     private fun reject(ctx: Context, apk: File, version: String): String? {
         val pm = ctx.packageManager
-        val new = pm.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES) ?: return "not an app"
+        // Android 10 and earlier only read a downloaded file's signature when GET_SIGNATURES is asked
+        // for too; without it signingInfo is null and every update looked like a different key.
+        @Suppress("DEPRECATION")
+        val new = pm.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
+            ?: return "not an app"
         val mine = pm.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
         return when {
             new.packageName != ctx.packageName -> "a different app"
