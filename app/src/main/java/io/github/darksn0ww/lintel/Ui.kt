@@ -678,6 +678,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                                 onPanel = if (panel != null) ({ panelOpen = true }) else null,
                                 hasCalendars = config.calendars.isNotEmpty(), onClock = startScreensaver,
                                 alt = altEvents, altName = config.alternate?.name.orEmpty(),
+                                altAtHome = config.alternate?.entity?.isNotBlank() == true,
                                 onWeather = { if (weather != null) { lastScreen = "weather"; screen = "weather" } },
                                 onCalendar = { lastScreen = "calendar"; screen = "calendar" },
                                 weatherModifier = Modifier.focusRequester(weatherFocus),
