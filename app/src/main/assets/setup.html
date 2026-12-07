@@ -13,6 +13,7 @@
   details > div { padding-bottom: 14px; }
   label { display: block; font-size: 13px; color: #aeaeb2; margin: 10px 0 4px; }
   input, select { min-height: 44px; box-sizing: border-box; width: 100%; padding: 11px; border: 0; border-radius: 10px; background: #2c2c2e; color: #fff; font-size: 16px; }
+  [hidden] { display: none !important; } /* .check and label styles would otherwise show hidden rows */
   .check { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
   .check input { width: 22px; height: 22px; flex: none; }
   .check label { margin: 0; flex: 1; font-size: 15px; color: #fff; }
@@ -265,6 +266,14 @@ function build(c, found) {
     .map(([key, name]) => ({ key, ...check(name, (sc.days || ["mon", "tue", "wed", "thu", "fri"]).includes(key)) }));
   const fromTime = field("From", sc.from || "09:00", { type: "time" }), toTime = field("Until", sc.to || "17:00", { type: "time" });
   const where = entity("Only while this Home Assistant person or switch is home (optional)", sc.entity);
+  // Without Home Assistant there is nothing to ask, and a location set anyway would hide the tile for good.
+  const haOn = !!(c.homeAssistant.url && c.homeAssistant.tokenSaved);
+  if (!haOn) Object.assign(where.input, { value: "", disabled: true, placeholder: "Connect Home Assistant first" });
+  const [, whereHow] = explained({ node: where.node.firstChild },
+    "The Portal asks Home Assistant about once a minute. While a person is \"home\", or a switch or input_boolean is \"on\", " +
+    "the tile shows; after they leave it stays for about 3 minutes, so a phone's GPS wobble doesn't make it flicker. " +
+    "Pick a person (person.\u2026) to follow someone's phone, or a switch to turn the tile on and off yourself. " +
+    "On a schedule, both must agree. It needs Home Assistant connected in its section above; until then this is off.");
   // The days, hours and person only matter on a schedule.
   const scheduleBits = [el("label", { textContent: "Days (for a schedule)" }), ...weekdays.map(d => d.node), fromTime.node, toTime.node];
   const showBits = () => scheduleBits.forEach(n => { n.hidden = mode.value !== "schedule"; });
@@ -272,7 +281,7 @@ function build(c, found) {
   section("Calendars", ...calendars.nodes, el("h3", { textContent: "Second calendar tile" }),
     el("p", { className: "hint", textContent: "Calendars set to the second tile appear on a tile of their own, not in the main calendar. Choose when it shows. With a schedule, pick the days and hours; with a person or switch as well, it shows only during the schedule and while they are home. Hours that end earlier than they start run past midnight." }),
     secondName.node, el("label", { textContent: "Show the second tile" }), mode,
-    ...scheduleBits, where.node);
+    ...scheduleBits, where.node, whereHow);
 
   // Two ways to add a camera: pick one Home Assistant has, or give its own RTSP link.
   const haCameras = found.filter(e => e.id.startsWith("camera."));
