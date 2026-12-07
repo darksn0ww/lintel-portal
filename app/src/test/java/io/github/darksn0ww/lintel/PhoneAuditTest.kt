@@ -45,4 +45,29 @@ class PhoneAuditTest {
     @Test fun aBadWallpaperLinkIsRefused() {
         assertTrue(runCatching { applyEdit(JSONObject(), JSONObject("""{"wallpaper":"javascript:alert(1)"}""")) }.exceptionOrNull() is Refused)
     }
+
+    @Test fun favouritesAreChosenOnThePageAndBecomeTheDevices() {
+        var stored = JSONObject("""{"favourites":["old.app"]}""")
+        var kept: List<String>? = null
+        val app = SetupApp(
+            "tok", "tv:1", { ByteArray(0) }, { stored }, { stored = it }, { org.json.JSONArray() },
+            apps = { org.json.JSONArray().put(JSONObject().put("pkg", "new.app").put("label", "New")) },
+            favourites = { listOf("arranged.on.device") }, keepFavourites = { kept = it },
+        )
+        val headers = mapOf("host" to "tv:1", "x-token" to "tok", "content-type" to "application/json")
+        // The page is shown the list as arranged on the device, not the older one in the file.
+        val page = JSONObject(app.handle("GET", "/config", headers, ByteArray(0)).body.decodeToString())
+        assertEquals("arranged.on.device", page.getJSONArray("favourites").getString(0))
+        assertEquals("new.app", org.json.JSONArray(app.handle("GET", "/apps", headers, ByteArray(0)).body.decodeToString()).getJSONObject(0).getString("pkg"))
+        app.handle("POST", "/config", headers, """{"favourites":["new.app"," new.app ","b.c"]}""".toByteArray())
+        assertEquals(listOf("new.app", "b.c"), kept)
+        assertEquals("b.c", stored.getJSONArray("favourites").getString(1))
+    }
+
+    @Test fun theDimmedScreenHasAMasterSwitchAndTwoTimers() {
+        val on = Config.parse(JSONObject("""{"musicScreen":true,"ambientScreen":true,"musicMinutes":3}"""))
+        assertTrue(on.musicScreen); assertTrue(on.ambientScreen); assertEquals(3, on.musicMinutes); assertEquals(5, on.ambientMinutes)
+        val off = Config.parse(JSONObject("""{"dimmedScreen":false,"musicScreen":true,"ambientScreen":true}"""))
+        assertFalse(off.musicScreen); assertFalse(off.ambientScreen); assertEquals(2, off.musicMinutes)
+    }
 }

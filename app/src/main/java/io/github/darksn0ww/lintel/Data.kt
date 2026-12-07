@@ -84,6 +84,7 @@ data class Config(
     val layout: Layout = Layout(), // which widgets and rows show, in what order
     val alerts: List<Alert> = emptyList(), // camera pop-ups, driven by Home Assistant
     val musicScreen: Boolean = false, // dim clock and album art, instead of the screensaver, while playing
+    val musicMinutes: Int = 2, // idle time before the dimmed screen starts while music plays
     val ambientScreen: Boolean = false, // the dimmed clock, weather and agenda after a while, even with no music
     val ambientMinutes: Int = 5,
     val musicScreenStatus: List<String> = emptyList(), // shown on it: "heating", "vacuum", light and plug IDs
@@ -192,8 +193,10 @@ data class Config(
             favourites = j.optJSONArray("favourites").strings(),
             hidden = j.optJSONArray("hidden").strings(),
             layout = Layout.from(j.optJSONObject("layout")),
-            musicScreen = j.optBoolean("musicScreen"),
-            ambientScreen = j.optBoolean("ambientScreen"),
+            // "dimmedScreen" is the master switch for both ways in; files from before it have none, so it starts on.
+            musicScreen = j.optBoolean("dimmedScreen", true) && j.optBoolean("musicScreen"),
+            musicMinutes = j.optInt("musicMinutes", 2).coerceIn(1, 120),
+            ambientScreen = j.optBoolean("dimmedScreen", true) && j.optBoolean("ambientScreen"),
             ambientMinutes = j.optInt("ambientMinutes", 5).coerceIn(1, 120),
             musicScreenStatus = statusChoices(j),
             alerts = j.optJSONArray("alerts")?.let { a ->

@@ -81,10 +81,20 @@ private fun startServer(ctx: Context, address: InetAddress, token: String): Setu
             JSONObject().put("id", id).put("name", name).apply { if (settings != null) put("setting", id in settings) }
         })
     }
+    fun configFavourites() = read().optJSONArray("favourites")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+    fun apps(): JSONArray {
+        val own = listOf(WALLPAPER_TILE to "New wallpaper", SETUP_TILE to "Settings from phone")
+        return JSONArray((Apps.load(ctx).all.map { it.pkg to it.label }.sortedBy { it.second.lowercase() } + own).map { (pkg, label) ->
+            JSONObject().put("pkg", pkg).put("label", label)
+        })
+    }
     return SetupServer(address) { host ->
         SetupApp(
             token, host, { ctx.assets.open("setup.html").use { it.readBytes() } }, ::read, ::write, ::entities,
             diagnostics = { diagnosticReport(read(), aboutThisTv(ctx), recentExits(ctx)) },
+            apps = ::apps,
+            favourites = { Favourites.load(ctx, configFavourites()) },
+            keepFavourites = { list -> Favourites.save(ctx, list, list) },
             places = { town ->
                 placesFrom(Net.get("https://geocoding-api.open-meteo.com/v1/search?count=5&name=" + URLEncoder.encode(town, "UTF-8")))
             },

@@ -205,7 +205,7 @@ function picker(found, chosen) {
   };
 }
 
-function build(c, found) {
+function build(c, found, apps) {
   const ha = c.homeAssistant;
   const place = field("Place name shown on the weather", c.place);
   const auto = check("Find my location automatically", c.location === "auto");
@@ -364,6 +364,12 @@ function build(c, found) {
     nestRoom = field("Nest room name (blank for the first)", nestc.room);
   section("Google Nest", nestProject.node, nestClient.node, nestSecret.node, nestRefresh.node, nestRoom.node,
     el("p", { className: "hint", textContent: "Clear the project ID to remove Nest." }));
+  // Tick what is a favourite and use the arrows to order them. Anything saved that isn't installed stays, by its package name.
+  const appNames = Object.fromEntries((apps || []).map(a => [a.pkg, a.label]));
+  const favs = order((apps || []).map(a => a.pkg), c.favourites || [], appNames);
+  const [favHead, favHow] = explained({ node: el("div", { className: "check" }, el("label", { textContent: "Your favourites, in order" })) },
+    "On the Portal: touch and hold an app to rearrange: ◀ ▶ move it, ✕ removes it, Back when done. Saving a list here replaces what was arranged on the Portal.");
+  section("Favourites", favHead, favHow, favs.node, ...(apps && apps.length ? [] : [el("p", { className: "hint", textContent: "The list of apps couldn't be read just now. Try scanning the code again." })]));
   const hidden = field("Apps to hide from the list of apps (package names, separated by commas)", (c.hidden || []).join(", "));
   section("Hidden apps", hidden.node);
 
@@ -418,24 +424,24 @@ function build(c, found) {
   pickLook();
   section("Layout", el("label", { textContent: "Look" }), look, el("label", { textContent: "Now playing" }), playingStyle, appleBox, googleBox);
 
-  const musicScreen = check("While music plays, show a dim screen with the album art and clock", c.musicScreen);
+  const musicScreen = check("While music plays, start it when idle", c.musicScreen);
   // One tick for each thing that can be shown on it. true means everything, as first saved.
   const shown = c.musicScreenStatus;
   const ticked = key => shown === true || (Array.isArray(shown) && (shown.includes("all") || shown.includes(key)));
   const choices = [["heating", "Heating"], ["vacuum", "Vacuum"],
     ...(ha.devices || []).map(d => [d.entity, d.name || d.entity])];
   const status = choices.map(([key, label]) => ({ key, box: check(label, ticked(key)) }));
-  section("Music screen", musicScreen.node, el("label", { textContent: "Also show on it" }),
+  const dimmed = check("Use the dimmed screen", c.dimmedScreen ?? true);
+  const musicMinutes = field("Minutes without a touch before it starts while music plays", c.musicMinutes ?? 2, { inputMode: "numeric" });
+  const ambient = check("As a screensaver: also start it when idle, even with no music", c.ambientScreen);
+  const ambientMinutes = field("Minutes without a touch before the screensaver starts", c.ambientMinutes ?? 5, { inputMode: "numeric" });
+  section("Dimmed screen", dimmed.node, musicScreen.node, musicMinutes.node, ambient.node, ambientMinutes.node, el("label", { textContent: "Also show on it" }),
     ...status.map(s => s.box.node), el("p", { className: "hint",
-    textContent: "It takes the place of the screensaver while music plays, and starts after two minutes without a touch. " +
-      "Lintel needs access to Continue watching and Now playing for it to work. " +
+    textContent: "A big clock, the weather, what is coming up (including the second calendar tile while it is due) and anything ticked below, dimmed over the wallpaper; with the album art while music plays. " +
+      "Selecting the clock starts it too. " +
+      "Any touch leaves it. " +
+      "Lintel needs access to Continue watching and Now playing for the music to show. " +
       "Lights and plugs you've only just added show up here after you save and scan again." }));
-
-  const ambient = check("Dim the screen to a clock, weather and what's coming up after a while", c.ambientScreen);
-  const ambientMinutes = field("Minutes without " + "a touch" + " before it starts", c.ambientMinutes ?? 5, { inputMode: "numeric" });
-  section("Dimmed screen", ambient.node, ambientMinutes.node, el("p", { className: "hint",
-    textContent: "Selecting the clock starts it too. A touch leaves it. " +
-      "It shows your calendars (including the second tile while it is due), the weather and any Home Assistant status you ticked under Music screen. Music playing in the background shows on it too." }));
 
   const allApps = check("Put an arrow at the end of your favourites that opens all your apps", c.allAppsButton);
   section("All apps arrow", allApps.node);
@@ -452,8 +458,8 @@ function build(c, found) {
       unsplashMix: mix.input.checked,
       unsplashQueries: [...photos.filter(p => p.input.checked).map(p => p.q), ...own.input.value.split(",")],
       theme: look.value, twelveHourClock: twelve.input.checked, nowPlaying: playingStyle.value, webArtwork: artwork.input.checked,
-      updateCheck: updates.input.checked, autoUpdate: install.input.checked, musicScreen: musicScreen.input.checked, ambientScreen: ambient.input.checked, ambientMinutes: Number(ambientMinutes.input.value) || 5, allAppsButton: allApps.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
-      hidden: hidden.input.value.split(","), snapshotSeconds: Math.max(5, Number(snapshots.input.value) || 15), tado: tadoOn.input.checked, tadoZone: tadoZone.input.value,
+      updateCheck: updates.input.checked, autoUpdate: install.input.checked, dimmedScreen: dimmed.input.checked, musicScreen: musicScreen.input.checked, musicMinutes: Math.max(1, Number(musicMinutes.input.value) || 2), ambientScreen: ambient.input.checked, ambientMinutes: Number(ambientMinutes.input.value) || 5, allAppsButton: allApps.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
+      favourites: favs.read(), hidden: hidden.input.value.split(","), snapshotSeconds: Math.max(5, Number(snapshots.input.value) || 15), tado: tadoOn.input.checked, tadoZone: tadoZone.input.value,
       nest: { projectId: nestProject.input.value, clientId: nestClient.input.value, clientSecret: nestSecret.input.value, refreshToken: nestRefresh.input.value, room: nestRoom.input.value },
       calendars: calendars.read(),
       secondCalendar: { name: secondName.input.value, mode: mode.value, days: weekdays.filter(d => d.input.checked).map(d => d.key),
@@ -533,11 +539,11 @@ function linkLabels() {
   });
 }
 function load() {
-  return Promise.all([api("/config"), api("/entities").catch(() => [])]).then(([config, found]) => {
+  return Promise.all([api("/config"), api("/entities").catch(() => []), api("/apps").catch(() => [])]).then(([config, found, apps]) => {
     current = config; entities = found;
     datalist.replaceChildren(...found.map(e => el("option", { value: e.id, label: e.name })));
     form.replaceChildren();
-    read = build(config, found);
+    read = build(config, found, apps);
     linkLabels();
   });
 }

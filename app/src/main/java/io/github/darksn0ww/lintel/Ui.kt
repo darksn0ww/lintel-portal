@@ -505,7 +505,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
             delay(1_000)
             if (!dim && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                 SystemClock.elapsedRealtime() - touched[0] >=
-                (if (config.musicScreen && music) MUSIC_SCREEN_AFTER else config.ambientMinutes * 60_000L)
+                (if (config.musicScreen && music) config.musicMinutes * 60_000L else config.ambientMinutes * 60_000L)
             ) dim = true
         }
     }
