@@ -16,11 +16,11 @@ for Google TV, adapted for a 10-inch touch screen with no remote. Written in Kot
 
 | Apple style, scrolled down | Google style home screen | Music screen, Apple style |
 | --- | --- | --- |
-| ![Favourites, Continue watching, cameras and apps](docs/images/home-apple-more.png) | ![Home screen in the Google TV style](docs/images/home-google.png) | ![Dimmed music screen with album art, the time and the weather](docs/images/music-apple.png) |
+| ![Favourites, Continue watching, cameras and apps](docs/images/home-apple-more.png) | ![Home screen in the Google TV style](docs/images/home-google.png) | ![Screensaver with album art, the time and the weather](docs/images/music-apple.png) |
 
 | Screensaver, Apple style | Screensaver, Google style | Music screen, Google style |
 | --- | --- | --- |
-| ![Dimmed screensaver with the time, weather, next events and the state of the home](docs/images/screensaver-apple.png) | ![Dimmed screensaver in the Google TV style](docs/images/screensaver-google.png) | ![Dimmed music screen in the Google TV style](docs/images/music-google.png) |
+| ![Screensaver with the time, weather, next events and the state of the home](docs/images/screensaver-apple.png) | ![Screensaver in the Google TV style](docs/images/screensaver-google.png) | ![Screensaver with music in the Google TV style](docs/images/music-google.png) |
 
 *Demo data throughout.* [Lintel's README](https://github.com/darksn0ww/lintel#screenshots) has more screenshots of the
 TV version, which is the same design.
@@ -167,24 +167,13 @@ To copy an app you already have on your own TV, `adb pull` its APK from the TV a
 Apps downloaded from unofficial places are your own risk. Lintel opens any app that has a launcher entry,
 including on a touch device.
 
-## Settings
+## Settings from your phone
 
-`config.json` is imported into the app's private storage and is git-ignored. **Never commit it**: it holds your
-API key and private links. If a new file can't be read, the Portal keeps the old settings and says so on screen.
-[config.example.json](config.example.json) shows every key; most are shared with Lintel and explained in
-[its settings table](https://github.com/darksn0ww/lintel#settings). The ones that belong to the Portal version:
+The page groups settings by topic: where you are, smart home, cameras, calendars, the home screen, the screensaver, and updates. The setup guide walks through the same groups.
 
-| Key | Meaning |
-| --- | --- |
-| `allAppsButton` | `true` puts an **All apps** arrow at the end of the favourites row (Portal setup writes this for you) |
-| `dimmedScreen` | Master switch for the dimmed screen (on unless `false`) |
-| `musicScreen`, `musicMinutes` | Start the dimmed screen while music plays, after this many minutes without a touch (default 2) |
-| `ambientScreen`, `ambientMinutes` | Also start it as a [screensaver](#features), music or no music, after this many minutes (1 to 120, default 5) |
-| `location` | `"auto"` finds the weather location from your internet connection; `"home"` takes it from Home Assistant's home location (exact, needs the `homeAssistant` settings; a typed town and coordinates are the fallback) |
-| `alternateCalendar` | A second calendar tile, always on, on a schedule and/or by your Home Assistant location: see [below](#second-calendar-tile). Old `workCalendar` settings still work |
-| `layout` | As in Lintel, with one more widget: `"alternate"` (the old name `"work"` still works). Leave it out of `widgets` to never show the alternate calendar |
-
-Every setting can also be changed [from your phone](#settings-from-your-phone), except your favourites, which you arrange on the Portal itself.
+On the Portal, choose **Settings from phone** in All apps and scan the code with your phone. The Portal shows a
+short web page that changes the same settings as `config.json`, with an optional PIN. The page is **not
+encrypted** on your network (see [Security](#security)).
 
 ## Second calendar tile
 
@@ -225,11 +214,11 @@ are home, as well as within the schedule.
   **UniFi Network** integration, track your phone, and add that tracker to your person. Turn off the phone's
   private Wi-Fi address for your home network, and set the detection time to about five minutes.
 
-## Settings from your phone
+## Updates
 
-On the Portal, choose **Settings from phone** in All apps and scan the code with your phone. The Portal shows a
-short web page that changes the same settings as `config.json`, with an optional PIN. The page is **not
-encrypted** on your network (see [Security](#security)).
+Lintel looks once a day for a newer release on GitHub and, if you allow it, shows an **Update** tile in All
+apps. Choosing it downloads the release, checks it against its published checksum and signature, and asks Android
+to install it. `updateCheck` turns the look-up off.
 
 ## Permissions
 
@@ -242,6 +231,26 @@ The setup script asks for each of these, one at a time.
 | Install apps (optional) | Lets Lintel install its own signed updates. The Portal is on Android 10, which can't update an app by itself, so you choose **Update** and Android asks |
 
 Lintel for Portal does **not** use an accessibility service: the Portal has no remote to catch.
+
+## Settings
+
+`config.json` is imported into the app's private storage and is git-ignored. **Never commit it**: it holds your
+API key and private links. If a new file can't be read, the Portal keeps the old settings and says so on screen.
+[config.example.json](config.example.json) shows every key; most are shared with Lintel and explained in
+[its settings table](https://github.com/darksn0ww/lintel#settings). The ones that belong to the Portal version:
+
+| Key | Meaning |
+| --- | --- |
+| `allAppsButton` | `true` puts an **All apps** arrow at the end of the favourites row (Portal setup writes this for you) |
+| `dimmedScreen` | Master switch for the screensaver (on unless `false`) |
+| `musicScreen`, `musicMinutes` | Start the screensaver while music plays, after this many minutes without a touch (default 2) |
+| `calendarRefreshOnWake` | `false` stops the calendars being read again when the screen wakes or the home screen comes back (on by default). They are still read every 15 minutes, and not again within 2 minutes of the last time |
+| `ambientScreen`, `ambientMinutes` | Also start it as a [screensaver](#features), music or no music, after this many minutes (1 to 120, default 5) |
+| `location` | `"auto"` finds the weather location from your internet connection; `"home"` takes it from Home Assistant's home location (exact, needs the `homeAssistant` settings; a typed town and coordinates are the fallback) |
+| `alternateCalendar` | A second calendar tile, always on, on a schedule and/or by your Home Assistant location: see [below](#second-calendar-tile). Old `workCalendar` settings still work |
+| `layout` | As in Lintel, with one more widget: `"alternate"` (the old name `"work"` still works). Leave it out of `widgets` to never show the alternate calendar |
+
+Every setting can also be changed [from your phone](#settings-from-your-phone), except your favourites, which you arrange on the Portal itself.
 
 ## Build and install
 
@@ -267,12 +276,6 @@ Lintel for Portal does **not** use an accessibility service: the Portal has no r
 
 Builds are signed with your local Android debug key unless you set up release signing. Updating an installed app
 from another computer needs the same key. The Portal runs ARM, so no emulator build is needed.
-
-## Updates
-
-Lintel looks once a day for a newer release on GitHub and, if you allow it, shows an **Update** tile in All
-apps. Choosing it downloads the release, checks it against its published checksum and signature, and asks Android
-to install it. `updateCheck` turns the look-up off.
 
 ## Bug reports
 

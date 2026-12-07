@@ -20,6 +20,7 @@
   "twelveHourClock": false,
   "nowPlaying": "widget",
   "webArtwork": false,
+  "calendarRefreshOnWake": true,
   "updateCheck": true,
   "autoUpdate": false,
   "layout": {"widgets": ["clock", "weather", "heating", "alternate", "calendar"], "rows": ["favourites", "playing", "recent", "cameras"]},
