@@ -182,4 +182,16 @@ class AlternateCalendarTest {
             GoogleLayout.from(JSONObject("""{"widgets":["calendar"]}""")).widgets)
         assertEquals(WIDGETS, Layout.from(null).widgets)
     }
+
+    @Test fun nowPlayingTakesTheChosenCardsPlaceOrIsOff() {
+        val usual = Config.parse(JSONObject("{}"))
+        assertEquals("alternate", usual.nowPlayingIn)
+        assertTrue(usual.nowPlayingWidget && !usual.nowPlayingOff)
+        assertEquals("calendar", Config.parse(JSONObject("""{"nowPlaying":"widget","nowPlayingIn":"calendar"}""")).nowPlayingIn)
+        assertEquals("alternate", Config.parse(JSONObject("""{"nowPlayingIn":"nonsense"}""")).nowPlayingIn)
+        val off = Config.parse(JSONObject("""{"nowPlaying":"off"}"""))
+        assertTrue(off.nowPlayingOff && !off.nowPlayingWidget)
+        val row = Config.parse(JSONObject("""{"nowPlaying":"row"}"""))
+        assertTrue(!row.nowPlayingOff && !row.nowPlayingWidget)
+    }
 }

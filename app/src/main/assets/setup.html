@@ -414,10 +414,12 @@ function build(c, found, apps) {
     { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar (shown by its own setting under Calendars)", calendar: "Calendar" }, ["alternate"]);
   const rows = order(["favourites", "playing", "recent", "cameras", "inputs", "apps"], c.layout.rows,
     { favourites: "Favourites", playing: "Now playing", recent: "Continue watching", cameras: "Cameras", inputs: "Inputs", apps: "Apps" });
-  const playingStyle = el("select", {},
-    el("option", { value: "widget", textContent: "Among the widgets" }),
-    el("option", { value: "row", textContent: "A row of its own" }));
-  playingStyle.value = c.nowPlaying === "row" ? "row" : "widget";
+  // Among the top row it takes one card's place while music plays: the second calendar's unless you choose,
+  // and the calendar's while the chosen card isn't showing.
+  const playingStyle = el("select", {}, ...[["alternate", "In place of the second calendar, else the calendar"], ["calendar", "In place of the calendar"],
+    ["heating", "In place of the heating"], ["weather", "In place of the weather"], ["clock", "In place of the clock"],
+    ["row", "A row of its own"], ["off", "Off"]].map(([value, textContent]) => el("option", { value, textContent })));
+  playingStyle.value = c.nowPlaying === "row" || c.nowPlaying === "off" ? c.nowPlaying : c.nowPlayingIn || "alternate";
   const artwork = check("Find pictures online for Continue watching cards without one", c.webArtwork);
   section("Continue watching", artwork.node, el("p", { className: "hint",
     textContent: "Sends the name of the show or film to TVmaze or Wikipedia, which also see your internet address." }));
@@ -489,7 +491,8 @@ function build(c, found, apps) {
       wallpaperMinutes: Number(minutes.input.value) || 10, unsplashKey: unsplash.input.value, wallpaper: ownPicture.input.value, wallpaperRemove: ownRemove.input.checked,
       unsplashMix: mix.input.checked,
       unsplashQueries: [...photos.filter(p => p.input.checked).map(p => p.q), ...own.input.value.split(",")],
-      theme: look.value, twelveHourClock: twelve.input.checked, nowPlaying: playingStyle.value, webArtwork: artwork.input.checked,
+      theme: look.value, twelveHourClock: twelve.input.checked, nowPlaying: ["row", "off"].includes(playingStyle.value) ? playingStyle.value : "widget",
+      nowPlayingIn: ["row", "off"].includes(playingStyle.value) ? c.nowPlayingIn || "alternate" : playingStyle.value, webArtwork: artwork.input.checked,
       updateCheck: updates.input.checked, calendarRefreshOnWake: refreshOnWake.input.checked, autoUpdate: install.input.checked, dimmedScreen: dimmed.input.checked, musicScreen: musicScreen.input.checked, musicMinutes: Math.max(1, Number(musicMinutes.input.value) || 2), ambientScreen: ambient.input.checked, ambientMinutes: Number(ambientMinutes.input.value) || 5, allAppsButton: allApps.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
       favourites: favs.read(), hidden: hidden.input.value.split(","), snapshotSeconds: Math.max(5, Number(snapshots.input.value) || 15), tado: tadoOn.input.checked, tadoZone: tadoZone.input.value,
       nest: { projectId: nestProject.input.value, clientId: nestClient.input.value, clientSecret: nestSecret.input.value, refreshToken: nestRefresh.input.value, room: nestRoom.input.value },

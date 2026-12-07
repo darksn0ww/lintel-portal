@@ -713,7 +713,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                                 onCalendar = { lastScreen = "calendar"; screen = "calendar" },
                                 weatherModifier = Modifier.focusRequester(weatherFocus),
                                 calendarModifier = Modifier.focusRequester(calendarFocus),
-                                widgets = config.layout.widgets,
+                                widgets = config.layout.widgets, playingIn = config.nowPlayingIn,
                                 nowPlaying = widgetTrack?.let { t ->
                                     { modifier -> NowPlayingCard(t, modifier) { openPlayer(ctx, t) } }
                                 },
@@ -724,7 +724,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                         item(key = "glance") {
                             GlanceRow(
                                 gl.widgets, weather, config.place.ifBlank { foundPlace }, heating, events,
-                                config.calendars.isNotEmpty(), widgetTrack, onClock = startScreensaver,
+                                config.calendars.isNotEmpty(), widgetTrack, playingIn = config.nowPlayingIn, onClock = startScreensaver,
                                 alt = altEvents, altName = config.alternate?.name.orEmpty(),
                                 onLink = { scope.launch { tado?.link() } },
                                 // Here the controls are a page, not a panel.
@@ -883,7 +883,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                                     }
                             }
                             }
-                            "playing" -> if (!config.nowPlayingWidget && playing != null) item(key = "playing") {
+                            "playing" -> if (!config.nowPlayingWidget && !config.nowPlayingOff && playing != null) item(key = "playing") {
                                 playing?.let { NowPlayingRow(it) { openPlayer(ctx, it) } }
                             }
                         }

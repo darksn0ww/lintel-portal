@@ -83,7 +83,8 @@ fun Header(
     onLink: () -> Unit, onPanel: (() -> Unit)?, hasCalendars: Boolean,
     onWeather: () -> Unit, onCalendar: () -> Unit, weatherModifier: Modifier, calendarModifier: Modifier,
     widgets: List<String>,
-    nowPlaying: (@Composable (Modifier) -> Unit)? = null, // takes the calendar's place while something plays
+    nowPlaying: (@Composable (Modifier) -> Unit)? = null, // takes [playingIn]'s place while something plays
+    playingIn: String = "alternate",
     alt: List<CalEvent>? = null, altName: String = "", // null: hidden, out of schedule or you're away
     altAtHome: Boolean = false, // the second tile follows your location: while it shows, you are home
     onClock: () -> Unit = {},
@@ -102,11 +103,22 @@ fun Header(
         val third = "heating" in widgets && (heating != null || onPanel != null)
         // With the alternate calendar there, the others give way a little so both calendars have room.
         val squeeze = alt != null && "alternate" in widgets && "calendar" in widgets
-        // Music takes the alternate card's place when both calendars show, so yours is never the one to go.
-        val playingOverAlt = squeeze && nowPlaying != null
         val side = (if (squeeze) Modifier.weight(1f) else Modifier.width(166.dp)).fillMaxHeight()
         val lastSlot = "calendar" in widgets || nowPlaying != null
+        // Now playing takes the chosen card's place; while that card is hidden, the calendar's.
+        fun showing(w: String) = w in widgets && when (w) {
+            "heating" -> heating != null || onPanel != null
+            "alternate" -> alt != null
+            else -> true
+        }
+        val target = if (showing(playingIn)) playingIn else "calendar"
+        var placed = false
         widgets.forEach { widget ->
+            if (nowPlaying != null && widget == target && showing(widget)) {
+                nowPlaying(Modifier.weight(1f).fillMaxHeight())
+                placed = true
+                return@forEach
+            }
             when (widget) {
                 "clock" -> ClockCard(now, (if (squeeze) Modifier.weight(1f) else Modifier.width(160.dp)).fillMaxHeight(), onClock)
                 // The calendar takes up whatever room is left; without it, the weather takes some of
@@ -128,19 +140,17 @@ fun Header(
                     }
                 }
                 "alternate" -> if (alt != null) {
-                    if (playingOverAlt) nowPlaying!!(Modifier.weight(1f).fillMaxHeight()) else AltCard(altName, alt, onCalendar, if (squeeze) Modifier.weight(1f).fillMaxHeight() else Modifier.width(220.dp).fillMaxHeight(), compact = squeeze)
+                    AltCard(altName, alt, onCalendar, if (squeeze) Modifier.weight(1f).fillMaxHeight() else Modifier.width(220.dp).fillMaxHeight(), compact = squeeze)
                 }
-                "calendar" -> if (nowPlaying != null && !playingOverAlt) {
-                    nowPlaying(Modifier.weight(1f).fillMaxHeight())
-                } else {
+                "calendar" -> {
                     val rest = calendarModifier.weight(1f).fillMaxHeight()
                     if (hasCalendars) CalendarCard(events, now.toLocalDate(), onCalendar, rest, compact = squeeze)
                     else MonthCard(now.toLocalDate(), onCalendar, rest)
                 }
             }
         }
-        // With the calendar left out of the layout, now playing goes at the end.
-        if (nowPlaying != null && "calendar" !in widgets) nowPlaying(Modifier.weight(1f).fillMaxHeight())
+        // With that card left out or hidden just now, now playing goes at the end.
+        if (nowPlaying != null && !placed) nowPlaying(Modifier.weight(1f).fillMaxHeight())
     }
 }
 
@@ -156,7 +166,7 @@ fun startAmbient(ctx: Context) {
 @Composable
 fun GlanceRow(
     widgets: List<String>, weather: Weather?, place: String, heating: HeatingState?, events: List<CalEvent>,
-    hasCalendars: Boolean, track: NowPlaying?, onLink: () -> Unit, onPanel: (() -> Unit)?,
+    hasCalendars: Boolean, track: NowPlaying?, playingIn: String = "alternate", onLink: () -> Unit, onPanel: (() -> Unit)?,
     onWeather: () -> Unit, onCalendar: () -> Unit, onPlayer: (NowPlaying) -> Unit,
     weatherModifier: Modifier = Modifier, calendarModifier: Modifier = Modifier,
     alt: List<CalEvent>? = null, altName: String = "",
@@ -167,9 +177,14 @@ fun GlanceRow(
     if (shown.isEmpty() && track == null) return
     // No heading: this is the top of the page.
     TileRow("", spacing = 14.dp) {
-        // As in the other style, "Now playing" takes the calendar's place, or goes last without one.
+        // As in the other style, "Now playing" takes the chosen card's place, or goes last without it.
         // Keyed, so the focus stays put when it comes or goes.
-        items(shown, key = { it }) { widget ->
+        val target = if (playingIn in shown) playingIn else "calendar" // while the chosen card is hidden
+        items(shown, key = { if (track != null && it == target) "playing" else it }) { widget ->
+            if (track != null && widget == target) {
+                NowPlayingCard(track, Modifier.width(304.dp).height(PixelH)) { onPlayer(track) }
+                return@items
+            }
             when (widget) {
                 "clock" -> PixelClock(Modifier.size(PixelH)) { onClock() }
                 "weather" -> PixelWeather(weather, place, onWeather, weatherModifier.width(262.dp).height(PixelH))
@@ -177,14 +192,10 @@ fun GlanceRow(
                     heating, if (heating is HeatingState.NotLinked) onLink else onPanel, Modifier.width(PixelH).height(PixelH),
                 )
                 "alternate" -> PixelAlt(altName, alt.orEmpty(), onCalendar, Modifier.width(262.dp).height(PixelH))
-                "calendar" -> if (track != null) {
-                    NowPlayingCard(track, Modifier.width(304.dp).height(PixelH)) { onPlayer(track) }
-                } else {
-                    PixelCalendar(events, hasCalendars, onCalendar, calendarModifier.width(304.dp).height(PixelH))
-                }
+                "calendar" -> PixelCalendar(events, hasCalendars, onCalendar, calendarModifier.width(304.dp).height(PixelH))
             }
         }
-        if (track != null && "calendar" !in shown) {
+        if (track != null && target !in shown) {
             item(key = "playing") { NowPlayingCard(track, Modifier.width(304.dp).height(PixelH)) { onPlayer(track) } }
         }
     }

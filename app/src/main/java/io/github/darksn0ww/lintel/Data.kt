@@ -93,6 +93,8 @@ data class Config(
     val unsplashMix: Boolean = false, // mix the categories in each batch of photos
     val webArtwork: Boolean = false, // look up pictures for "Continue watching" cards that have none
     val nowPlayingWidget: Boolean = true, // among the widgets, else a row of its own
+    val nowPlayingIn: String = "alternate", // the top-row card it takes the place of; the calendar's while that one is hidden
+    val nowPlayingOff: Boolean = false, // neither a card nor a row
     val calendarRefreshOnWake: Boolean = true, // read the calendars again when the screen wakes, if that wasn't just done
     val updateCheck: Boolean = true, // look for newer releases once a day
     val allAppsButton: Boolean = false, // an "All apps" arrow at the end of the favourites row
@@ -214,7 +216,9 @@ data class Config(
             twelveHourClock = j.optBoolean("twelveHourClock"),
             unsplashMix = j.optBoolean("unsplashMix"),
             webArtwork = j.optBoolean("webArtwork"),
-            nowPlayingWidget = j.optString("nowPlaying") != "row",
+            nowPlayingWidget = j.optString("nowPlaying") !in listOf("row", "off"),
+            nowPlayingIn = j.optString("nowPlayingIn").takeIf { it in WIDGETS } ?: "alternate",
+            nowPlayingOff = j.optString("nowPlaying") == "off",
             calendarRefreshOnWake = j.optBoolean("calendarRefreshOnWake", true),
             updateCheck = j.optBoolean("updateCheck", true),
             allAppsButton = j.optBoolean("allAppsButton"),
