@@ -260,7 +260,7 @@ fun PackedAppTile(
                 focusedBorder = Border(BorderStroke(2.dp, Color.White), inset = if (round) 3.dp else 0.dp, shape = shape),
             ),
         ) {
-            Box(Modifier.fillMaxSize().then(if (plate != null) Modifier.background(plate) else Modifier), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().clip(shape).then(if (plate != null) Modifier.background(plate) else Modifier), contentAlignment = Alignment.Center) {
                 val artModifier = if (fills) Modifier.fillMaxSize() else Modifier.fillMaxSize(pack.inner.takeIf { symbol == null } ?: 0.48f)
                 when {
                     symbol != null -> Image(symbol, app.label, artModifier, colorFilter = ColorFilter.tint(if (pack.neon) accent else ink))
@@ -291,14 +291,14 @@ fun PackedAppTile(
             Spacer(Modifier.height(16.dp))
             if (edit != null) EditChips(edit, Modifier.height(10.dp).wrapContentHeight(Alignment.Top, unbounded = true))
             else Txt(
-                if (focused || labelAlways) app.label else " ", 12.sp, FontWeight.Medium,
+                if (focused || labelAlways || app.pkg == ALL_APPS_TILE) app.label else " ", 12.sp, FontWeight.Medium,
                 Modifier.height(10.dp).wrapContentHeight(Alignment.Top, unbounded = true)
                     .wrapContentWidth(unbounded = true).widthIn(max = if (labelAlways) 96.dp else 140.dp), alpha = if (focused) 1f else 0.8f, maxLines = 1, shadow = false,
             )
         } else {
             Spacer(Modifier.height(12.dp))
             if (edit != null) EditChips(edit)
-            else Txt(if (app.pkg == ALL_APPS_TILE) " " else if (focused || labelAlways) app.label else " ", 14.sp, FontWeight.Medium, maxLines = 1)
+            else Txt(if (focused || labelAlways || app.pkg == ALL_APPS_TILE) app.label else " ", 14.sp, FontWeight.Medium, maxLines = 1)
         }
     }
 }

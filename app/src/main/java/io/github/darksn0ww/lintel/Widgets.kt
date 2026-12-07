@@ -230,7 +230,7 @@ fun ClockCard(now: LocalDateTime, modifier: Modifier, onClick: () -> Unit) {
             focusedBorder = Border(BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)), shape = skin?.shape ?: CardShape),
         ),
     ) {
-    Box(Modifier.fillMaxSize().then(if (skin != null) Modifier.background(skin.fill) else Modifier)) {
+    Box(Modifier.fillMaxSize().then(if (skin != null) Modifier.clip(skin.shape).background(skin.fill) else Modifier)) {
     CompositionLocalProvider(LocalInk provides (skin?.ink ?: Color.White)) {
     if (!onFireTv) Image(
         Icons.Filled.Landscape, "Ambient screensaver",
@@ -315,7 +315,7 @@ fun ButtonCard(
         ),
     ) {
         Box(Modifier.fillMaxSize()) {
-            if (skin != null) Box(Modifier.matchParentSize().background(skin.fill))
+            if (skin != null) Box(Modifier.matchParentSize().clip(skin.shape).background(skin.fill))
             else if (background != null) Box(Modifier.matchParentSize().background(background))
             CompositionLocalProvider(LocalInk provides (skin?.ink ?: Color.White)) {
                 Column(Modifier.fillMaxSize().padding(17.dp), content = content)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,7 +102,7 @@ private fun PixelCard(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val skin = widgetSkin()
-    val dressed = skin?.shape ?: shape
+    val dressed = if (shape == Cookie) shape else skin?.shape ?: shape // the clock keeps its scalloped face
     Surface(
         onClick = onClick ?: {},
         modifier = if (skin != null) modifier.packShadow(skin.shadow, skin.glow, dressed) else modifier,
@@ -119,7 +120,7 @@ private fun PixelCard(
     ) {
         if (skin == null) Box(Modifier.fillMaxSize(), content = content)
         else CompositionLocalProvider(LocalInk provides skin.ink) {
-            Box(Modifier.fillMaxSize().background(skin.fill), content = content)
+            Box(Modifier.fillMaxSize().clip(dressed).background(skin.fill), content = content)
         }
     }
 }

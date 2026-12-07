@@ -112,4 +112,4 @@ fun weatherBrush(code: Int, isDay: Boolean): Brush {
 
 @Composable
 fun WIcon(code: Int, isDay: Boolean, size: Dp) =
-    Image(weatherIcon(code, isDay), null, Modifier.size(size), colorFilter = ColorFilter.tint(Color.White))
+    Image(weatherIcon(code, isDay), null, Modifier.size(size), colorFilter = ColorFilter.tint(LocalInk.current))
