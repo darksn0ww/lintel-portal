@@ -92,6 +92,7 @@ data class Config(
     val unsplashMix: Boolean = false, // mix the categories in each batch of photos
     val webArtwork: Boolean = false, // look up pictures for "Continue watching" cards that have none
     val nowPlayingWidget: Boolean = true, // among the widgets, else a row of its own
+    val calendarRefreshOnWake: Boolean = true, // read the calendars again when the screen wakes, if that wasn't just done
     val updateCheck: Boolean = true, // look for newer releases once a day
     val allAppsButton: Boolean = false, // an "All apps" arrow at the end of the favourites row
     val theme: String = "", // blank for the Apple TV style, or "googletv"
@@ -213,6 +214,7 @@ data class Config(
             unsplashMix = j.optBoolean("unsplashMix"),
             webArtwork = j.optBoolean("webArtwork"),
             nowPlayingWidget = j.optString("nowPlaying") != "row",
+            calendarRefreshOnWake = j.optBoolean("calendarRefreshOnWake", true),
             updateCheck = j.optBoolean("updateCheck", true),
             allAppsButton = j.optBoolean("allAppsButton"),
             theme = j.optString("theme"),

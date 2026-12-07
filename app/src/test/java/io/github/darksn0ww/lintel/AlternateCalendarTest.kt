@@ -167,4 +167,9 @@ class AlternateCalendarTest {
         val out = applyEdit(JSONObject(), JSONObject("""{"ambientScreen":true,"ambientMinutes":3,"allAppsButton":true}"""))
         assertTrue(out.getBoolean("ambientScreen")); assertEquals(3, out.getInt("ambientMinutes")); assertTrue(out.getBoolean("allAppsButton"))
     }
+
+    @Test fun calendarsAreReadAgainOnWakeUnlessSwitchedOff() {
+        assertEquals(true, Config.parse(JSONObject("{}")).calendarRefreshOnWake)
+        assertEquals(false, Config.parse(JSONObject("""{"calendarRefreshOnWake":false}""")).calendarRefreshOnWake)
+    }
 }
