@@ -164,10 +164,11 @@ function list(items, make, addLabel) {
   return { nodes: [box, more], read: () => rows.map(r => r.read()) };
 }
 // Tick what shows; the arrows change the order.
-function order(all, chosen, names) {
+function order(all, chosen, names, fixed = []) {
   const box = el("div");
   [...chosen, ...all.filter(x => !chosen.includes(x))].forEach(key => {
-    const tick = el("input", { type: "checkbox", checked: chosen.includes(key) });
+    // A fixed card can be moved but not ticked off: its own setting shows and hides it.
+    const tick = el("input", { type: "checkbox", checked: chosen.includes(key) || fixed.includes(key), disabled: fixed.includes(key) });
     const up = el("button", { type: "button", className: "small", textContent: "↑" });
     const row = el("div", { className: "check" }, tick, el("label", { textContent: names[key] || key }), up);
     row.dataset.key = key;
@@ -410,7 +411,7 @@ function build(c, found, apps) {
     ...alerts.nodes);
 
   const widgets = order(["clock", "weather", "heating", "alternate", "calendar"], c.layout.widgets,
-    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar", calendar: "Calendar" });
+    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar (shown by its own setting under Calendars)", calendar: "Calendar" }, ["alternate"]);
   const rows = order(["favourites", "playing", "recent", "cameras", "inputs", "apps"], c.layout.rows,
     { favourites: "Favourites", playing: "Now playing", recent: "Continue watching", cameras: "Cameras", inputs: "Inputs", apps: "Apps" });
   const playingStyle = el("select", {},
@@ -429,7 +430,7 @@ function build(c, found, apps) {
   const homeList = order(["widgets", "favourites", "playing", "recent", "cameras", "inputs"], g.home,
     { recent: "Continue watching", favourites: "Your favourites", playing: "Now playing, as a row", widgets: "Widgets", cameras: "Camera previews", inputs: "Inputs" });
   const homeWidgets = order(["clock", "weather", "heating", "alternate", "calendar"], g.widgets,
-    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar", calendar: "Calendar" });
+    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar (shown by its own setting under Calendars)", calendar: "Calendar" }, ["alternate"]);
   const appsPage = order(["favourites", "all", "inputs"], g.apps, { favourites: "Your favourites again", all: "Other apps", inputs: "Inputs" });
   const smartPage = order(["heating", "vacuum", "lights", "cameras"], g.smart,
     { heating: "Heating", vacuum: "Vacuum", lights: "Lights and plugs", cameras: "Cameras" });

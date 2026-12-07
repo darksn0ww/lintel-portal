@@ -5,6 +5,16 @@ import org.json.JSONObject
 val WIDGETS = listOf("clock", "weather", "heating", "alternate", "calendar")
 val ROWS = listOf("favourites", "playing", "recent", "cameras", "inputs", "apps")
 
+/**
+ * The second calendar's tile is shown or hidden by its own setting (off, always or on a schedule), not by
+ * this list, so it is always in it: before the calendar, or last. Lists saved before it existed lack it.
+ */
+fun withAlternate(widgets: List<String>): List<String> = when {
+    "alternate" in widgets -> widgets
+    "calendar" in widgets -> widgets.flatMap { if (it == "calendar") listOf("alternate", it) else listOf(it) }
+    else -> widgets + "alternate"
+}
+
 /** What the home screen shows and in what order. A part left out of a list is hidden. */
 data class Layout(val widgets: List<String> = WIDGETS, val rows: List<String> = ROWS) {
     companion object {
@@ -17,7 +27,7 @@ data class Layout(val widgets: List<String> = WIDGETS, val rows: List<String> = 
             val rows = pick("rows", ROWS)
             // Without favourites or apps there would be no way to open anything.
             val usable = if ("favourites" in rows || "apps" in rows) rows else rows + "apps"
-            return Layout(pick("widgets", WIDGETS), usable)
+            return Layout(withAlternate(pick("widgets", WIDGETS)), usable)
         }
     }
 }
@@ -42,7 +52,7 @@ data class GoogleLayout(
             }
             val apps = pick("apps", GOOGLE_APPS, usual.apps)
             return GoogleLayout(
-                pick("home", GOOGLE_HOME, usual.home), pick("widgets", WIDGETS, usual.widgets),
+                pick("home", GOOGLE_HOME, usual.home), withAlternate(pick("widgets", WIDGETS, usual.widgets)),
                 // Without the full list there would be no way to reach most apps.
                 if ("all" in apps) apps else apps + "all",
                 pick("smart", GOOGLE_SMART, usual.smart),

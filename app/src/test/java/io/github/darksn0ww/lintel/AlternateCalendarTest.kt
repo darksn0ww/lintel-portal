@@ -172,4 +172,14 @@ class AlternateCalendarTest {
         assertEquals(true, Config.parse(JSONObject("{}")).calendarRefreshOnWake)
         assertEquals(false, Config.parse(JSONObject("""{"calendarRefreshOnWake":false}""")).calendarRefreshOnWake)
     }
+
+    @Test fun theSecondTileIsInEveryLayoutWhateverWasSaved() {
+        val old = JSONObject("""{"widgets":["clock","weather","calendar","heating"]}""")
+        assertEquals(listOf("clock", "weather", "alternate", "calendar", "heating"), Layout.from(old).widgets)
+        assertEquals(listOf("clock", "alternate"), Layout.from(JSONObject("""{"widgets":["clock"]}""")).widgets)
+        assertEquals(listOf("alternate", "clock"), Layout.from(JSONObject("""{"widgets":["alternate","clock"]}""")).widgets)
+        assertEquals(listOf("alternate", "calendar"),
+            GoogleLayout.from(JSONObject("""{"widgets":["calendar"]}""")).widgets)
+        assertEquals(WIDGETS, Layout.from(null).widgets)
+    }
 }

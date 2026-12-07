@@ -12,7 +12,7 @@ class NewIn2Test {
     @Test fun layoutDefaultsAndChoices() {
         assertEquals(Layout(), Layout.from(null))
         val l = Layout.from(JSONObject("""{"widgets":["weather","clock","nope","clock"],"rows":["cameras","favourites"]}"""))
-        assertEquals(listOf("weather", "clock"), l.widgets)
+        assertEquals(listOf("weather", "clock", "alternate"), l.widgets) // the second calendar has its own switch
         assertEquals(listOf("cameras", "favourites"), l.rows)
         // Something must always be able to open apps.
         assertEquals(listOf("cameras", "apps"), Layout.from(JSONObject("""{"rows":["cameras"]}""")).rows)
