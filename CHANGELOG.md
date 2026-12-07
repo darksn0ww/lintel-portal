@@ -12,19 +12,6 @@ a second calendar tile, one screensaver and exact weather from your Home Assista
 > Portal's Android 10 and refuses every update as "signed with a different key", so 2.0.1 can't update itself.
 > Run the [setup script](README.md#quick-setup) once, and from 2.1.0 on, updates install from the app as normal.
 
-### Icon packs
-
-Eight styles for your app icons: Google TV, Apple TV, frosted glass, mono, neon outline, sticker, soft clay and
-duotone. Choose under **Settings from phone > Home screen > Icon pack** (the setup guide has a step too), or with
-`"iconPack"`. The default stays the app's own look, so nothing changes until you pick one.
-
-- **Each pack suits both looks:** wide tiles in the Apple TV style, round ones in the Google TV style.
-- **Widgets can match:** the clock, weather, heating, calendar and Now playing cards take the pack's plate, corners,
-  shadow and glow. `"themeWidgets": false` leaves them alone.
-- **Colours you can set:** a Neon accent (`neonAccent`, or each app's own colour) and two Duotone colours
-  (`duotone`) with presets.
-- **No logos bundled:** a pack only restyles each installed app's own icon or banner.
-
 ### Second calendar tile
 
 - A second calendar, shown as its own tile. Pick which calendars go on it from your phone.
