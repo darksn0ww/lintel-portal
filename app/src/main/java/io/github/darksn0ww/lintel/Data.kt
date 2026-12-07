@@ -59,9 +59,6 @@ fun encodedLogin(link: String): String {
     return link.substring(0, start + 3) + authority.substring(0, at).replace("@", "%40") + authority.substring(at) + after.substring(end)
 }
 
-/** A calendar that shows only while [entity] (a person, or a switch) says you are at home, or wherever it tracks. */
-data class AlternateCalendar(val name: String, val calendars: List<String>, val entity: String)
-
 data class Config(
     val loaded: Boolean = false,
     val problem: String = "", // shown on screen when the settings file is bad
@@ -154,9 +151,7 @@ data class Config(
             longitude = j.optDouble("longitude", -0.12),
             calendars = j.optJSONArray("calendars").strings(),
             // "workCalendar" is what this was called before: configs that still use it keep working.
-            alternate = (j.optJSONObject("alternateCalendar") ?: j.optJSONObject("workCalendar"))?.let { w ->
-                AlternateCalendar(w.optString("name").ifBlank { "Other" }, w.optJSONArray("calendars").strings(), w.optString("entity"))
-            }?.takeIf { it.calendars.isNotEmpty() && it.entity.isNotBlank() },
+            alternate = (j.optJSONObject("alternateCalendar") ?: j.optJSONObject("workCalendar"))?.let { w -> alternateFrom(w) },
             cameras = j.optJSONArray("cameras")?.let { a ->
                 (0 until a.length()).mapNotNull {
                     val o = a.getJSONObject(it)

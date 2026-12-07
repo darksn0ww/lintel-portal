@@ -9,7 +9,7 @@ for Google TV, adapted for a 10-inch touch screen with no remote. Written in Kot
 **Website: [lintel.brwn.is/portal](https://lintel.brwn.is/portal/)**
 
 **[Quick setup](#quick-setup)** · [Features](#features) · [Supported devices](#supported-devices) ·
-[Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Alternate calendar](#alternate-calendar-by-location) ·
+[Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Second calendar](#second-calendar-tile) ·
 [Permissions](#permissions) · [Security](#security) · [Bug reports](#bug-reports) · [Known limits](#known-limits)
 
 ![Home screen in the Apple TV style: clock, weather, heating and calendar widgets over favourites and Continue watching](docs/images/home-apple.png)
@@ -30,7 +30,7 @@ TV version, which is the same design.
 **On the home screen**
 
 - **Widgets:** clock, weather with a forecast, heating, a calendar from any number of iCal / webcal links, and
-  an optional alternate [calendar](#alternate-calendar-by-location) that shows only while Home Assistant says you are at home (or wherever you choose)
+  an optional second [calendar](#second-calendar-tile) tile that shows always, on a schedule, and/or only while Home Assistant says you are at home (or wherever you choose)
 - **Touch all the way:** every tile, button and card responds to a tap; a long press rearranges your
   favourites with arrows and a remove button; screens have a Back bar; no remote-style focus rings
 - **Favourites and All apps:** a row of your favourite apps (media apps, say) and an **All apps** button at
@@ -179,30 +179,43 @@ API key and private links. If a new file can't be read, the Portal keeps the old
 | `allAppsButton` | `true` puts an **All apps** arrow at the end of the favourites row (Portal setup writes this for you) |
 | `ambientScreen` | `true` turns on the dimmed [screensaver](#features) after a while without a touch, music or no music |
 | `ambientMinutes` | How long that takes, in minutes (1 to 120, default 5) |
-| `alternateCalendar` | A second calendar that shows depending on your Home Assistant location: see [below](#alternate-calendar-by-location). Old `workCalendar` settings still work |
+| `alternateCalendar` | A second calendar tile, always on, on a schedule and/or by your Home Assistant location: see [below](#second-calendar-tile). Old `workCalendar` settings still work |
 | `layout` | As in Lintel, with one more widget: `"alternate"` (the old name `"work"` still works). Leave it out of `widgets` to never show the alternate calendar |
 
 Most of these can also be changed [from your phone](#settings-from-your-phone).
 
-## Alternate calendar by location
+## Second calendar tile
 
-A second calendar, shown as its own card in the top row (and in the screensaver's "Up next") **only while a
-Home Assistant entity says you are home**. Useful when a calendar is only relevant in one place, or
-shouldn't be on show to everyone in the household.
+A second calendar, shown as its own card in the top row (and in the screensaver's "Up next"). Choose which
+calendars go on it, and when it shows, [from your phone](#settings-from-your-phone) (Calendars) or in the
+settings file. Its timing is one of:
+
+- **Off**: never shown.
+- **Always on**: shown all the time.
+- **On a schedule**: shown only on the days and between the hours you set. A schedule needs at least one
+  day and a start that differs from the end; hours that end earlier than they start run past midnight and
+  count as the day they began.
+
+Whichever you pick, you can also add a Home Assistant `entity`: then the card shows only while that says you
+are home, as well as within the schedule.
 
 ```json
 "alternateCalendar": {
   "name": "Other",
   "calendars": ["webcal://example.com/other-calendar.ics"],
+  "mode": "schedule",
+  "schedule": {"days": ["mon", "tue", "wed", "thu", "fri"], "from": "09:00", "to": "17:00"},
   "entity": "person.you"
 }
 ```
 
-- `entity` is a Home Assistant `person` or any entity whose state is `home` or `on` while you are in. The
-  `homeAssistant` settings (URL and token) must be filled in as well.
-- You are treated as away only after **three minutes** of "not home", so a brief dropout doesn't make the card
-  flicker. If Home Assistant can't be reached, the card stays as it was.
-- While you are away nothing is fetched from the alternate calendar and nothing is kept.
+- `mode` is `off`, `always` or `schedule`. Settings from before there were modes still work: with a
+  `schedule` they are on a schedule, otherwise they are always on, and then need an `entity`.
+- `entity` is optional: a Home Assistant `person` or any entity whose state is `home` or `on` while you are
+  in. It needs the `homeAssistant` settings (URL and token) to be filled in as well.
+- With an `entity`, you are treated as away only after **three minutes** of "not home", so a brief dropout
+  doesn't make the card flicker. If Home Assistant can't be reached, the card stays as it was.
+- Outside its schedule, or while you are away, nothing is fetched from this calendar and nothing is kept.
 - With the card showing, the top row has five equal cards: the weather shrinks to three days and says "Home"
   instead of the town, and the two calendars show start times only.
 - **Making Home Assistant know when you're home:** the phone app's GPS can only report when it can reach your

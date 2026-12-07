@@ -76,6 +76,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.time.LocalDateTime
 import java.time.ZonedDateTime
 
 internal fun launch(ctx: Context, intent: Intent) {
@@ -184,9 +185,10 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         }
     }
 
-    // The alternate calendar: there only while Home Assistant says you are home. "Away" is believed after a
-    // few minutes, so a stray reading from the phone's location doesn't make it come and go.
-    // Asked again straight away on coming back (from an app, or the screen waking), not up to a minute later.
+    // The second calendar: there only during its schedule (if it has one) and, if it has a location, only while
+    // Home Assistant says you are there. "Away" is believed after a few minutes, so a stray reading from the
+    // phone's location doesn't make it come and go. Asked again straight away on coming back (from an app, or
+    // the screen waking), not up to a minute later.
     val presenceCheck = remember { Channel<Unit>(Channel.CONFLATED) }
     LaunchedEffect(resumeTick) { presenceCheck.trySend(Unit) }
     val altEvents by produceState<List<CalEvent>?>(null, config.loaded, config.alternate, config.homeAssistant) {
@@ -194,8 +196,9 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         value = null
         val alt = config.alternate
         val ha = config.homeAssistant?.takeIf { it.connected }
-        if (!config.loaded || alt == null || ha == null) return@produceState
-        val home = HomeAssistant(ha.url, ha.token)
+        val located = alt?.entity?.isNotBlank() == true
+        if (!config.loaded || alt == null || (located && ha == null)) return@produceState
+        val home = ha?.let { HomeAssistant(it.url, it.token) }
         val last = mutableMapOf<String, List<CalEvent>>()
         val presence = Presence()
         var fetched = 0L
@@ -204,23 +207,30 @@ fun Dashboard(homePresses: StateFlow<Int>) {
             last.clear()
             fetched = 0L
         }
+        fun open() = (alt.schedule?.active(LocalDateTime.now()) ?: true) && (!located || presence.home(SystemClock.elapsedRealtime()))
         while (true) {
-            // Gone stale while asleep: off the screen before Home Assistant has even been asked.
-            if (!presence.home(SystemClock.elapsedRealtime())) forget()
-            val state = withContext(Dispatchers.IO) { runCatching { home.find(alt.entity)?.state }.getOrNull() }
-            val now = SystemClock.elapsedRealtime()
-            if (!presence.update(state, now)) {
-                forget()
-            } else if (value == null || now - fetched >= 15 * 60_000L) {
-                val result = withContext(Dispatchers.IO) {
-                    val today = ZonedDateTime.now().let { it.toLocalDate().atStartOfDay(it.zone) }
-                    Calendars.fetchAll(alt.calendars, today, today.plusDays(31), last, label = "Alternate calendar")
+            val inSchedule = alt.schedule?.active(LocalDateTime.now()) ?: true
+            // Out of schedule, or gone stale while asleep: off the screen before Home Assistant has even been asked.
+            if (!inSchedule || !open()) forget()
+            if (inSchedule) {
+                if (home != null && located) {
+                    val state = withContext(Dispatchers.IO) { runCatching { home.find(alt.entity)?.state }.getOrNull() }
+                    presence.update(state, SystemClock.elapsedRealtime())
                 }
-                // You may have left while it was being read.
-                if (presence.home(SystemClock.elapsedRealtime())) {
-                    value = result.events
-                    fetched = if (result.failed == 0) now else now - 10 * 60_000L // soon again after a failure
-                } else forget()
+                val now = SystemClock.elapsedRealtime()
+                if (!open()) {
+                    forget()
+                } else if (value == null || now - fetched >= 15 * 60_000L) {
+                    val result = withContext(Dispatchers.IO) {
+                        val today = ZonedDateTime.now().let { it.toLocalDate().atStartOfDay(it.zone) }
+                        Calendars.fetchAll(alt.calendars, today, today.plusDays(31), last, label = "Alternate calendar")
+                    }
+                    // You may have left, or the schedule ended, while it was being read.
+                    if (open()) {
+                        value = result.events
+                        fetched = if (result.failed == 0) now else now - 10 * 60_000L // soon again after a failure
+                    } else forget()
+                }
             }
             withTimeoutOrNull(60_000L) { presenceCheck.receive() }
         }
