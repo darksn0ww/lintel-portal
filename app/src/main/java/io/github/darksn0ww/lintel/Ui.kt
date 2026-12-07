@@ -211,7 +211,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         while (true) {
             val inSchedule = alt.schedule?.active(LocalDateTime.now()) ?: true
             // Out of schedule, or gone stale while asleep: off the screen before Home Assistant has even been asked.
-            if (!inSchedule || !open()) forget()
+            if (!open()) forget()
             if (inSchedule) {
                 if (home != null && located) {
                     val state = withContext(Dispatchers.IO) { runCatching { home.find(alt.entity)?.state }.getOrNull() }
@@ -678,6 +678,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                                 onPanel = if (panel != null) ({ panelOpen = true }) else null,
                                 hasCalendars = config.calendars.isNotEmpty(), onClock = startScreensaver,
                                 alt = altEvents, altName = config.alternate?.name.orEmpty(),
+                                altAtHome = config.alternate?.entity?.isNotBlank() == true,
                                 onWeather = { if (weather != null) { lastScreen = "weather"; screen = "weather" } },
                                 onCalendar = { lastScreen = "calendar"; screen = "calendar" },
                                 weatherModifier = Modifier.focusRequester(weatherFocus),

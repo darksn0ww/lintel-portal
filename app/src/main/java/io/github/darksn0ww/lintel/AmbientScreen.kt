@@ -63,7 +63,7 @@ import java.time.ZonedDateTime
 @Composable
 fun AmbientScreen(
     weather: Weather?, place: String, events: List<CalEvent>, status: List<Pair<String, String>>,
-    alt: List<CalEvent>?, altName: String, // the alternate calendar, only while you are home
+    alt: List<CalEvent>?, altName: String, // the alternate calendar, only while its schedule and location allow
     playing: NowPlaying?, // music in the background, if any
     onWeather: () -> Unit, onCalendar: () -> Unit, onPlaying: (NowPlaying) -> Unit, // these open what was touched
     onWake: () -> Unit,

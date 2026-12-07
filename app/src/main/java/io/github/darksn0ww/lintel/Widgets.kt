@@ -84,7 +84,8 @@ fun Header(
     onWeather: () -> Unit, onCalendar: () -> Unit, weatherModifier: Modifier, calendarModifier: Modifier,
     widgets: List<String>,
     nowPlaying: (@Composable (Modifier) -> Unit)? = null, // takes the calendar's place while something plays
-    alt: List<CalEvent>? = null, altName: String = "", // null: hidden, you're not home
+    alt: List<CalEvent>? = null, altName: String = "", // null: hidden, out of schedule or you're away
+    altAtHome: Boolean = false, // the second tile follows your location: while it shows, you are home
     onClock: () -> Unit = {},
 ) {
     val now by produceState(LocalDateTime.now()) {
@@ -114,8 +115,8 @@ fun Header(
                     val usual = if (squeeze) (if (third) 176.dp else 250.dp) else if (third) 292.dp else 372.dp
                     val width = if (squeeze) weatherModifier.weight(1f) else if (lastSlot) weatherModifier.width(usual)
                     else weatherModifier.weight(1f, fill = false).width(usual * 1.5f)
-                    // Short on room, and you are home anyway: "Home" instead of the town.
-                    WeatherCard(weather, if (squeeze) "Home" else place, onWeather, width.fillMaxHeight(), days = if (squeeze) 3 else 5)
+                    // Short on room, and the second tile says you are home: "Home" instead of the town.
+                    WeatherCard(weather, if (squeeze && altAtHome) "Home" else place, onWeather, width.fillMaxHeight(), days = if (squeeze) 3 else 5)
                 }
                 "heating" -> if (heating != null) {
                     HeatingCard(heating, onLink, onPanel, side)
@@ -396,7 +397,7 @@ fun CalendarCard(events: List<CalEvent>, today: LocalDate, onClick: () -> Unit, 
         }
     }
 
-/** The alternate calendar's card: shown only while you are home. It opens the calendar, which shows these too. */
+/** The alternate calendar's card: shown only while its schedule and location allow. It opens the calendar, which shows these too. */
 @Composable
 fun AltCard(name: String, events: List<CalEvent>, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) =
     ButtonCard(onClick, modifier) {
