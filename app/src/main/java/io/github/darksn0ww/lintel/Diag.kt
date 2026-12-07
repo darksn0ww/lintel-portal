@@ -105,7 +105,7 @@ fun setupSummary(config: JSONObject): List<String> {
                 "token ${set(ha, "token")}, thermostat ${set(ha, "climate")}, temperature changes ${yes(ha.optBoolean("heatingControl"))}, " +
                 "vacuum ${set(ha, "vacuum")}, vacuum maps ${count(ha, "maps")}, lights and plugs ${count(ha, "devices")}",
         "tado: ${yes(config.optBoolean("tado"))}, Nest: ${yes(config.has("nest"))}",
-        "Location: ${if (config.optString("location") == "auto") "automatic" else "typed"}",
+        "Location: ${when (config.optString("location")) { "auto" -> "automatic"; "home" -> "Home Assistant"; else -> "typed" }}",
         "Wallpaper: Unsplash key ${set(config, "unsplashKey")}, own picture or link ${set(config, "wallpaper")}",
         "Pop-ups: ${count(config, "alerts")}",
         "Favourites: ${count(config, "favourites")}, hidden apps: ${count(config, "hidden")}",

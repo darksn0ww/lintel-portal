@@ -177,12 +177,14 @@ API key and private links. If a new file can't be read, the Portal keeps the old
 | Key | Meaning |
 | --- | --- |
 | `allAppsButton` | `true` puts an **All apps** arrow at the end of the favourites row (Portal setup writes this for you) |
-| `ambientScreen` | `true` turns on the dimmed [screensaver](#features) after a while without a touch, music or no music |
-| `ambientMinutes` | How long that takes, in minutes (1 to 120, default 5) |
+| `dimmedScreen` | Master switch for the dimmed screen (on unless `false`) |
+| `musicScreen`, `musicMinutes` | Start the dimmed screen while music plays, after this many minutes without a touch (default 2) |
+| `ambientScreen`, `ambientMinutes` | Also start it as a [screensaver](#features), music or no music, after this many minutes (1 to 120, default 5) |
+| `location` | `"auto"` finds the weather location from your internet connection; `"home"` takes it from Home Assistant's home location (exact, needs the `homeAssistant` settings; a typed town and coordinates are the fallback) |
 | `alternateCalendar` | A second calendar tile, always on, on a schedule and/or by your Home Assistant location: see [below](#second-calendar-tile). Old `workCalendar` settings still work |
 | `layout` | As in Lintel, with one more widget: `"alternate"` (the old name `"work"` still works). Leave it out of `widgets` to never show the alternate calendar |
 
-Most of these can also be changed [from your phone](#settings-from-your-phone).
+Every setting can also be changed [from your phone](#settings-from-your-phone), except your favourites, which you arrange on the Portal itself.
 
 ## Second calendar tile
 

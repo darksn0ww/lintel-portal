@@ -68,6 +68,7 @@ data class Config(
     val unsplashQueries: List<String> = listOf("landscape"),
     val wallpaperMinutes: Int = 10,
     val autoLocation: Boolean = false, // look the location up from the internet connection
+    val homeLocation: Boolean = false, // take it from Home Assistant's home zone
     val latitude: Double = 51.5,
     val longitude: Double = -0.12,
     val calendars: List<String> = emptyList(),
@@ -83,6 +84,7 @@ data class Config(
     val layout: Layout = Layout(), // which widgets and rows show, in what order
     val alerts: List<Alert> = emptyList(), // camera pop-ups, driven by Home Assistant
     val musicScreen: Boolean = false, // dim clock and album art, instead of the screensaver, while playing
+    val musicMinutes: Int = 2, // idle time before the dimmed screen starts while music plays
     val ambientScreen: Boolean = false, // the dimmed clock, weather and agenda after a while, even with no music
     val ambientMinutes: Int = 5,
     val musicScreenStatus: List<String> = emptyList(), // shown on it: "heating", "vacuum", light and plug IDs
@@ -147,6 +149,7 @@ data class Config(
             unsplashQueries = j.optJSONArray("unsplashQueries").strings().ifEmpty { listOf("landscape") },
             wallpaperMinutes = j.optInt("wallpaperMinutes", 10).coerceAtLeast(1),
             autoLocation = j.optString("location") == "auto",
+            homeLocation = j.optString("location") == "home",
             latitude = j.optDouble("latitude", 51.5),
             longitude = j.optDouble("longitude", -0.12),
             calendars = j.optJSONArray("calendars").strings(),
@@ -190,8 +193,10 @@ data class Config(
             favourites = j.optJSONArray("favourites").strings(),
             hidden = j.optJSONArray("hidden").strings(),
             layout = Layout.from(j.optJSONObject("layout")),
-            musicScreen = j.optBoolean("musicScreen"),
-            ambientScreen = j.optBoolean("ambientScreen"),
+            // "dimmedScreen" is the master switch for both ways in; files from before it have none, so it starts on.
+            musicScreen = j.optBoolean("dimmedScreen", true) && j.optBoolean("musicScreen"),
+            musicMinutes = j.optInt("musicMinutes", 2).coerceIn(1, 120),
+            ambientScreen = j.optBoolean("dimmedScreen", true) && j.optBoolean("ambientScreen"),
             ambientMinutes = j.optInt("ambientMinutes", 5).coerceIn(1, 120),
             musicScreenStatus = statusChoices(j),
             alerts = j.optJSONArray("alerts")?.let { a ->
@@ -350,6 +355,19 @@ fun weatherLabel(code: Int): String = when (code) {
     95 -> "Thunderstorms"
     96, 99 -> "Thunderstorms with hail"
     else -> ""
+}
+
+/** Where Home Assistant puts the home: its `zone.home`, which it also uses for presence. */
+object HomeZone {
+    const val ENTITY = "zone.home"
+
+    /** The zone's coordinates, or null if it has none (or none that make sense). */
+    fun from(zone: HaEntity?): Place? {
+        val lat = zone?.number("latitude") ?: return null
+        val lon = zone.number("longitude") ?: return null
+        if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+        return Place(lat, lon, "")
+    }
 }
 
 // ---------- Automatic location (geojs.io, no key) ----------

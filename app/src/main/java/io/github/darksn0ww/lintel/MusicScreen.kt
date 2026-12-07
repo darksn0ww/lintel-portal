@@ -51,9 +51,6 @@ import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.time.LocalDateTime
 
-/** How long without the remote before the dim screen takes over, while something plays. */
-const val MUSIC_SCREEN_AFTER = 2 * 60_000L
-
 /** Keys that control playback or sound, which should work without waking the screen. */
 private val PLAYBACK_KEYS = setOf(
     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,

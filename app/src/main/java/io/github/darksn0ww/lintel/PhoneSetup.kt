@@ -26,8 +26,8 @@ private fun JSONObject.texts(key: String): List<String> =
 /** Just the server's name, so a saved link can be recognised without giving away what's secret in it. */
 fun hostOf(link: String): String = runCatching { URI(encodedLogin(link.trim())).host }.getOrNull().orEmpty().ifEmpty { "saved link" }
 
-private val PLAIN = listOf("theme", "setupDone", "unsplashMix", "webArtwork", "nowPlaying", "twelveHourClock", "place", "location", "latitude", "longitude", "wallpaperMinutes", "updateCheck", "autoUpdate", "musicScreen", "musicScreenStatus")
-private val HA_PLAIN = listOf("climate", "temperature", "humidity", "name", "vacuum", "battery", "mapSelect", "dockMap")
+private val PLAIN = listOf("theme", "setupDone", "unsplashMix", "webArtwork", "nowPlaying", "twelveHourClock", "place", "location", "latitude", "longitude", "wallpaperMinutes", "updateCheck", "autoUpdate", "musicScreen", "musicScreenStatus", "dimmedScreen", "musicMinutes", "ambientScreen", "ambientMinutes", "allAppsButton", "snapshotSeconds", "tado", "tadoZone")
+private val HA_PLAIN = listOf("climate", "temperature", "humidity", "name", "vacuum", "battery", "mapSelect", "dockMap", "schedule")
 
 /**
  * The settings as the page gets them. Keys, tokens, calendar links and camera links are never sent:
@@ -38,6 +38,16 @@ fun forPage(config: JSONObject): JSONObject {
     PLAIN.forEach { if (config.has(it)) out.put(it, config.get(it)) }
     out.put("unsplashSaved", config.optString("unsplashKey").isNotBlank())
     out.put("unsplashQueries", JSONArray(config.texts("unsplashQueries")))
+    out.put("hidden", JSONArray(config.texts("hidden")))
+    out.put("favourites", JSONArray(config.texts("favourites"))) // as in the file; the device may know a newer list
+    // Your own wallpaper: a link is never sent, only that there is one ("file" is a picture put on the device).
+    config.optString("wallpaper").let { out.put("wallpaper", JSONObject().put("kind", if (it.isEmpty()) "" else if (it == "file") "file" else "link").put("host", if (it.isEmpty() || it == "file") "" else hostOf(it))) }
+    val nest = config.optJSONObject("nest") ?: JSONObject()
+    out.put(
+        "nest",
+        JSONObject().put("projectId", nest.optString("projectId")).put("clientId", nest.optString("clientId")).put("room", nest.optString("room"))
+            .put("secretsSaved", nest.optString("clientSecret").isNotBlank() && nest.optString("refreshToken").isNotBlank()),
+    )
     out.put("calendars", JSONArray(config.texts("calendars").mapIndexed { i, link -> JSONObject().put("from", i).put("host", hostOf(link)) }))
     val second = secondOf(config)
     out.put(
@@ -61,6 +71,7 @@ fun forPage(config: JSONObject): JSONObject {
     HA_PLAIN.forEach { home.put(it, ha.optString(it)) }
     home.put("heatingControl", ha.optBoolean("heatingControl"))
     home.put("maps", JSONArray(ha.texts("maps")))
+    home.put("care", JSONArray(ha.objects("care").map { JSONObject().put("name", it.optString("name")).put("entity", it.optString("entity")) }))
     home.put("devices", JSONArray(ha.objects("devices").map { JSONObject().put("name", it.optString("name")).put("entity", it.optString("entity")) }))
     out.put("homeAssistant", home)
     out.put("alerts", JSONArray(config.objects("alerts")))
@@ -102,6 +113,27 @@ fun applyEdit(current: JSONObject, edit: JSONObject): JSONObject {
     if (edit.has("unsplashQueries")) {
         // Search words for the photos; with none, the app falls back to landscapes.
         out.put("unsplashQueries", JSONArray(edit.texts("unsplashQueries").map { it.trim().take(40) }.filter { it.isNotEmpty() }.distinct()))
+    }
+
+    // What is chosen here replaces the favourites arranged on the device (see keepFavourites).
+    if (edit.has("favourites")) {
+        out.put("favourites", JSONArray(edit.texts("favourites").map { it.trim() }.filter { it.isNotEmpty() }.distinct()))
+    }
+
+    if (edit.has("hidden")) {
+        out.put("hidden", JSONArray(edit.texts("hidden").map { it.trim() }.filter { it.isNotEmpty() }.distinct()))
+    }
+
+    // A link is only replaced by a new one; the box being blank keeps what is saved.
+    edit.optString("wallpaper").trim().takeIf { it.isNotEmpty() }?.let { out.put("wallpaper", link(it, "https", "http")) }
+    if (edit.optBoolean("wallpaperRemove")) out.remove("wallpaper")
+
+    edit.optJSONObject("nest")?.let { n ->
+        val nest = JSONObject((current.optJSONObject("nest") ?: JSONObject()).toString())
+        listOf("projectId", "clientId", "room").forEach { if (n.has(it)) nest.put(it, n.optString(it).trim()) }
+        // Secrets are only replaced, never shown: blank keeps them.
+        listOf("clientSecret", "refreshToken").forEach { key -> n.optString(key).trim().takeIf { it.isNotEmpty() }?.let { nest.put(key, it) } }
+        if (nest.optString("projectId").isEmpty()) out.remove("nest") else out.put("nest", nest)
     }
 
     if (edit.has("calendars")) {
@@ -186,6 +218,11 @@ fun applyEdit(current: JSONObject, edit: JSONObject): JSONObject {
             HA_PLAIN.forEach { if (h.has(it)) ha.put(it, h.optString(it).trim()) }
             if (h.has("heatingControl")) ha.put("heatingControl", h.optBoolean("heatingControl"))
             if (h.has("maps")) ha.put("maps", JSONArray(h.texts("maps").map { it.trim() }.filter { it.isNotEmpty() }))
+            if (h.has("care")) {
+                ha.put("care", JSONArray(h.objects("care").filter { it.optString("entity").isNotBlank() }.map {
+                    JSONObject().put("name", it.optString("name").ifBlank { it.optString("entity") }).put("entity", it.optString("entity").trim())
+                }))
+            }
             if (h.has("devices")) {
                 ha.put("devices", JSONArray(h.objects("devices").filter { it.optString("entity").isNotBlank() }.map {
                     JSONObject().put("name", it.optString("name").ifBlank { it.optString("entity") }).put("entity", it.optString("entity").trim())
@@ -237,6 +274,9 @@ class SetupApp(
     private val entities: () -> JSONArray,
     private val diagnostics: () -> String = { "" },
     private val places: (String) -> JSONArray = { JSONArray() },
+    private val apps: () -> JSONArray = { JSONArray() }, // what can be a favourite: package and name
+    private val favourites: () -> List<String>? = { null }, // the list as arranged on the device, if it knows one
+    private val keepFavourites: (List<String>) -> Unit = {}, // makes a list chosen here the device's own
 ) {
     @Volatile var saves = 0
         private set
@@ -253,7 +293,8 @@ class SetupApp(
         }
         return try {
             when {
-                method == "GET" && path == "/config" -> json(forPage(read()))
+                method == "GET" && path == "/config" -> json(forPage(read()).also { page -> favourites()?.let { page.put("favourites", JSONArray(it)) } })
+                method == "GET" && path == "/apps" -> json(apps())
                 method == "GET" && path == "/entities" -> json(entities())
                 method == "GET" && path == "/diagnostics" -> text(200, diagnostics())
                 method == "POST" && path == "/places" -> {
@@ -263,7 +304,10 @@ class SetupApp(
                 }
                 method == "POST" && path == "/config" -> {
                     if (headers["content-type"]?.startsWith("application/json") != true) return text(415, "Not accepted")
-                    write(applyEdit(read(), JSONObject(body.decodeToString())))
+                    val edit = JSONObject(body.decodeToString())
+                    val updated = applyEdit(read(), edit)
+                    write(updated)
+                    if (edit.has("favourites")) keepFavourites(updated.texts("favourites"))
                     saves++
                     json(JSONObject().put("saved", true))
                 }

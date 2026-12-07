@@ -354,16 +354,28 @@ urlencode() {
 }
 
 location() {
-  local town results n choice line
+  local town results n choice line home_option=""
+  if [ -n "${HOMEASSISTANT:-}" ]; then home_option="
+  3. Home Assistant's home location (exact; Home Assistant is set up further down)"; fi
   say "
 Weather location
   1. A town you choose
-  2. Automatic, from your internet connection (the Portal's public IP address goes to geojs.io)"
+  2. Automatic, from your internet connection (the Portal's public IP address goes to geojs.io)$home_option"
   choice=$(ask "Which?" 1) || exit 1
+  local home=""
+  # Only offered with Home Assistant: without it there is no home location to read.
+  if [ "$choice" = 3 ] && [ -n "${HOMEASSISTANT:-}" ]; then home=1; fi
   while :; do
     town=""
-    if [ "$choice" != 2 ]; then town=$(ask "  Town (blank for automatic)") || exit 1; fi
-    if [ -z "$town" ]; then C=$(add "$C" location '"auto"'); return 0; fi
+    if [ -n "$home" ]; then
+      town=$(ask "  A town to use if Home Assistant can't be reached (blank for none)") || exit 1
+    elif [ "$choice" != 2 ]; then
+      town=$(ask "  Town (blank for automatic)") || exit 1
+    fi
+    if [ -z "$town" ]; then
+      if [ -n "$home" ]; then C=$(add "$C" location '"home"'); else C=$(add "$C" location '"auto"'); fi
+      return 0
+    fi
     results=$(curl -fsS -m 10 "https://geocoding-api.open-meteo.com/v1/search?count=5&name=$(urlencode "$town")" |
       awk '{gsub(/\{"id":/, "\n"); print}' | grep '"latitude"')
     if [ -z "$results" ]; then say "  Nothing found; try a nearby town."; continue; fi
@@ -379,6 +391,7 @@ Weather location
     C=$(add "$C" place "$(json "$(echo "$line" | field name)")")
     C=$(add "$C" latitude "$(echo "$line" | sed -n 's/.*"latitude": *\([-0-9.]*\).*/\1/p')")
     C=$(add "$C" longitude "$(echo "$line" | sed -n 's/.*"longitude": *\([-0-9.]*\).*/\1/p')")
+    if [ -n "$home" ]; then C=$(add "$C" location '"home"'); fi
     return 0
   done
 }
