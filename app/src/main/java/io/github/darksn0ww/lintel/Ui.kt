@@ -211,7 +211,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         while (true) {
             val inSchedule = alt.schedule?.active(LocalDateTime.now()) ?: true
             // Out of schedule, or gone stale while asleep: off the screen before Home Assistant has even been asked.
-            if (!inSchedule || !open()) forget()
+            if (!open()) forget()
             if (inSchedule) {
                 if (home != null && located) {
                     val state = withContext(Dispatchers.IO) { runCatching { home.find(alt.entity)?.state }.getOrNull() }

@@ -84,8 +84,8 @@ fun Header(
     onWeather: () -> Unit, onCalendar: () -> Unit, weatherModifier: Modifier, calendarModifier: Modifier,
     widgets: List<String>,
     nowPlaying: (@Composable (Modifier) -> Unit)? = null, // takes the calendar's place while something plays
-    alt: List<CalEvent>? = null, altName: String = "", // null: hidden, you're not home
-    altAtHome: Boolean = false, // the second tile shows only while you are home
+    alt: List<CalEvent>? = null, altName: String = "", // null: hidden, out of schedule or you're away
+    altAtHome: Boolean = false, // the second tile follows your location: while it shows, you are home
     onClock: () -> Unit = {},
 ) {
     val now by produceState(LocalDateTime.now()) {
@@ -397,7 +397,7 @@ fun CalendarCard(events: List<CalEvent>, today: LocalDate, onClick: () -> Unit, 
         }
     }
 
-/** The alternate calendar's card: shown only while you are home. It opens the calendar, which shows these too. */
+/** The alternate calendar's card: shown only while its schedule and location allow. It opens the calendar, which shows these too. */
 @Composable
 fun AltCard(name: String, events: List<CalEvent>, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) =
     ButtonCard(onClick, modifier) {
