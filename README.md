@@ -178,15 +178,14 @@ encrypted** on your network (see [Security](#security)).
 
 ## Icon and theme packs
 
-Pick a pack under **Settings from phone > Layout** and Lintel restyles the
-icons of the apps you already have installed.
+Pick a pack under **Settings from phone > Layout** and Lintel restyles the icons of the apps you already have installed:
+**Google TV**, **Apple TV**, **Frosted glass**, **Mono**, **Neon outline**, **Sticker**, **Soft clay** or **Duotone**.
 
-The packs: **Google TV**, **Apple TV**, **Frosted glass**, **Mono**, **Neon outline**, **Sticker**, **Soft clay** and **Duotone**. Neon outline has an accent colour and Duotone has two colours, which you choose.
-
-- **Any app works.** A pack restyles each app's own icon, so apps nobody has drawn an icon for fit in too.
-- **Widgets too:** you can have the clock, weather and calendar follow the pack's style.
-- **Small and light on purpose.** Lintel doesn't ship an icon library. It restyles the icons already on the
-  device, so the app stays small and keeps its resource use down.
+- **Any app works,** because each pack restyles the app's own icon.
+- **Widgets can match:** the clock, weather and calendar can follow the pack. Neon outline has an accent colour and
+  Duotone has two colours, which you choose.
+- **Small by design:** Lintel doesn't ship an icon library. It restyles the icons already on the device, which keeps
+  the app small and its resource use down.
 
 ## Second calendar tile
 
@@ -306,10 +305,9 @@ posting: issues are public.
 
 ## Tried and tested
 
-Yes, you could ask your own AI agent to build something like this, and you are welcome to. Lintel was built
-with one (Claude) alongside its author. What you get here instead is the slow part: it has been through many
-rounds of testing on a real Portal, bug fixes, automated tests and repeated code reviews, and the code is all
-here to read. It has had **no independent human security audit** (see [Security](#security)).
+You could ask your own AI agent to build something like this, and you're welcome to. Lintel was built with one
+(Claude) alongside its author. What you get here is the slow part: many rounds of testing on a real Portal,
+bug fixes and code reviews, with the code all here to read. [Security](#security) says what that does and doesn't cover.
 
 ## Security
 
