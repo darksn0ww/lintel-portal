@@ -31,6 +31,7 @@ TV version, which is the same design.
 
 - **Widgets:** clock, weather with a forecast, heating, a calendar from any number of iCal / webcal links, and
   an optional second [calendar](#second-calendar-tile) tile that shows always, on a schedule, and/or only while Home Assistant says you are at home (or wherever you choose)
+- **[Icon and theme packs](#icon-and-theme-packs):** eight ways to restyle the icons of the apps you already have
 - **Touch all the way:** every tile, button and card responds to a tap; a long press rearranges your
   favourites with arrows and a remove button; screens have a Back bar; no remote-style focus rings
 - **Favourites and All apps:** a row of your favourite apps (media apps, say) and an **All apps** button at
@@ -175,6 +176,20 @@ On the Portal, choose **Settings from phone** in All apps and scan the code with
 short web page that changes the same settings as `config.json`, with an optional PIN. The page is **not
 encrypted** on your network (see [Security](#security)).
 
+## Icon and theme packs
+
+Pick a pack under **Settings from phone > Home screen > Icon pack** (the setup guide has a step for it too) and
+Lintel restyles the icons of the apps you already have installed: **Google TV**, **Apple TV**, **Frosted glass**,
+**Mono**, **Neon outline**, **Sticker**, **Soft clay** or **Duotone**. With none picked, apps look as they do now.
+
+- **Any app works,** because a pack only restyles each app's own icon or banner. The Apple TV look gets wide
+  tiles and the Google TV look gets round ones.
+- **Widgets can match:** the clock, weather, heating, calendar and Now playing can follow the pack (on by default).
+- **Your colours:** Neon outline takes one accent colour (blank keeps each app's own colour) and Duotone takes two,
+  with presets (Sunset, Ocean, Ember, Forest, Slate) on the phone page.
+- **Small by design:** Lintel doesn't ship an icon library. It restyles the icons already on the device, which keeps
+  the app small and its resource use down.
+
 ## Second calendar tile
 
 A second calendar, shown as its own card in the top row (and in the screensaver's "Up next"). Choose which
@@ -245,6 +260,10 @@ API key and private links. If a new file can't be read, the Portal keeps the old
 | `dimmedScreen` | Master switch for the screensaver (on unless `false`) |
 | `musicScreen`, `musicMinutes` | Start the screensaver while music plays, after this many minutes without a touch (default 2) |
 | `calendarRefreshOnWake` | `false` stops the calendars being read again when the screen wakes or the home screen comes back (on by default). They are still read every 15 minutes, and not again within 2 minutes of the last time |
+| `iconPack` | The [icon pack](#icon-and-theme-packs): `google`, `apple`, `glass`, `mono`, `neon`, `sticker`, `clay` or `duo`. Blank (the default) leaves the apps' own icons |
+| `themeWidgets` | `false` stops the widgets following the icon pack (on by default) |
+| `neonAccent` | The Neon outline colour as `"#RRGGBB"`; blank keeps each app's own colour |
+| `duotone` | The two Duotone colours, as `["#RRGGBB", "#RRGGBB"]` |
 | `ambientScreen`, `ambientMinutes` | Also start it as a [screensaver](#features), music or no music, after this many minutes (1 to 120, default 5) |
 | `location` | `"auto"` finds the weather location from your internet connection; `"home"` takes it from Home Assistant's home location (exact, needs the `homeAssistant` settings; a typed town and coordinates are the fallback) |
 | `alternateCalendar` | A second calendar tile, always on, on a schedule and/or by your Home Assistant location: see [below](#second-calendar-tile). Old `workCalendar` settings still work |
@@ -290,6 +309,12 @@ Nothing is sent by itself. The report has the device model and Android version, 
 of each thing is set up, whether each connection last worked, why Android recently closed Lintel, where it last
 crashed, and a short log of changes. It leaves out names, addresses, links, keys and tokens, but read it before
 posting: issues are public.
+
+## Tried and tested
+
+You could ask your own AI agent to build something like this, and you're welcome to. Lintel was built with one
+(Claude) alongside its author. What you get here is the slow part: many rounds of testing on a real Portal,
+bug fixes and code reviews, with the code all here to read. [Security](#security) says what that does and doesn't cover.
 
 ## Security
 

@@ -12,6 +12,18 @@ a second calendar tile, one screensaver and exact weather from your Home Assista
 > Portal's Android 10 and refuses every update as "signed with a different key", so 2.0.1 can't update itself.
 > Run the [setup script](README.md#quick-setup) once, and from 2.1.0 on, updates install from the app as normal.
 
+### Icon and theme packs
+
+Make every app on your home screen look like it belongs. Pick a pack under **Settings from phone > Home screen > Icon pack** (the
+setup guide has a step for it too) and Lintel restyles the icons of the apps you already have installed.
+
+- **Eight packs:** Google TV, Apple TV, Frosted glass, Mono, Neon outline, Sticker, Soft clay and Duotone.
+- **Any app works.** A pack restyles each app's own icon or banner (wide tiles in the Apple TV look, round in the Google TV look), so an app nobody has drawn an icon for still fits in. With no pack picked, nothing changes.
+- **Theme the widgets too,** on by default, so the clock, weather, heating, calendar and Now playing match the pack.
+- **Colours you choose:** Neon outline has an accent colour, and Duotone has its two colours, with presets on the phone page.
+- **Small and light on purpose.** Lintel doesn't ship an icon library. It restyles the icons that are already on
+  the device, so the app stays small and keeps its resource use down.
+
 ### Second calendar tile
 
 - A second calendar, shown as its own tile. Pick which calendars go on it from your phone.
@@ -19,7 +31,12 @@ a second calendar tile, one screensaver and exact weather from your Home Assista
 - Optionally show it only while a Home Assistant person or switch says you are home, with a three-minute grace
   so a brief dropout doesn't flicker it. The phone page disables that field until Home Assistant is connected
   and explains how it works.
+- **It appears whenever you turn it on,** even if you saved your home screen layout before 2.1.
 - The weather card says "Home" only when the tile follows your location, not just a schedule.
+
+### Now playing placement
+
+- Under Layout > Now playing, put it in place of the second calendar (the default), the calendar, the heating, the weather or the clock, in a row of its own, or turn it off. If the card it replaces isn't showing, it takes the calendar's place.
 
 ### One screensaver
 
