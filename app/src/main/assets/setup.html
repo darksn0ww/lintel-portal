@@ -35,6 +35,9 @@
   .check label { min-height: 44px; display: flex; align-items: center; }
   a { display: inline-block; padding: 12px 0; }
   .hint { font-size: 13px; color: #8e8e93; }
+  .group { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8e8e93; margin: 24px 4px 8px; }
+  details h3 { font-size: 15px; margin: 20px 0 0; padding-top: 12px; border-top: 1px solid #3a3a3c; }
+  details h3:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
   textarea { box-sizing: border-box; width: 100%; padding: 11px; border: 0; border-radius: 10px; background: #2c2c2e; color: #fff; font: 16px/1.4 inherit; }
   #report { font: 12px/1.4 ui-monospace, monospace; }
   a { color: #0a84ff; }
@@ -53,7 +56,8 @@
   body.google label, body.google .hint { color: #c4c7c5; }
   body.google .check label { color: #e2e2e9; }
   body.google .check label .hint { color: #8e9099; }
-  body.google .item { border-top-color: #44474f; }
+  body.google .item, body.google details h3 { border-top-color: #44474f; }
+  body.google .group { color: #c4c7c5; }
   body.google .info { border-color: #8e9099; color: #c4c7c5; }
   body.google #note { color: #ffb77c; }
   body.google input:focus-visible, body.google select:focus-visible, body.google textarea:focus-visible,
@@ -105,6 +109,22 @@ function section(title, ...children) {
   const box = el("details", {}, el("summary", { textContent: title }), el("div", {}, ...children));
   box.dataset.title = title;
   form.append(box);
+}
+// Related settings sit together: a heading for each group, and the small sections folded into the one they belong with.
+// Each group is [heading, ...sections]; a section is [title, ...[other section, heading or null] to fold into it].
+function arrange(groups) {
+  const byTitle = Object.fromEntries([...form.children].map(b => [b.dataset.title, b]));
+  form.replaceChildren();
+  groups.forEach(([heading, ...sections]) => {
+    form.append(el("h2", { className: "group", textContent: heading }));
+    sections.forEach(([title, ...folded]) => {
+      const box = byTitle[title];
+      folded.forEach(([other, sub]) => {
+        box.lastElementChild.append(...(sub ? [el("h3", { textContent: sub })] : []), ...byTitle[other].lastElementChild.childNodes);
+      });
+      form.append(box);
+    });
+  });
 }
 function field(label, value = "", props = {}) {
   const input = el("input", { value: value ?? "", autocapitalize: "off", spellcheck: false, ...props });
@@ -369,7 +389,7 @@ function build(c, found, apps) {
   const favs = order((apps || []).map(a => a.pkg), c.favourites || [], appNames);
   const [favHead, favHow] = explained({ node: el("div", { className: "check" }, el("label", { textContent: "Your favourites, in order" })) },
     "On the Portal: touch and hold an app to rearrange: ◀ ▶ move it, ✕ removes it, Back when done. Saving a list here replaces what was arranged on the Portal.");
-  section("Favourites", favHead, favHow, favs.node, ...(apps && apps.length ? [] : [el("p", { className: "hint", textContent: "The list of apps couldn't be read just now. Try scanning the code again." })]));
+  section("Favourites and apps", favHead, favHow, favs.node, ...(apps && apps.length ? [] : [el("p", { className: "hint", textContent: "The list of apps couldn't be read just now. Try scanning the code again." })]));
   const hidden = field("Apps to hide from the list of apps (package names, separated by commas)", (c.hidden || []).join(", "));
   section("Hidden apps", hidden.node);
 
@@ -424,20 +444,20 @@ function build(c, found, apps) {
   pickLook();
   section("Layout", el("label", { textContent: "Look" }), look, el("label", { textContent: "Now playing" }), playingStyle, appleBox, googleBox);
 
-  const musicScreen = check("While music plays, start it when idle", c.musicScreen);
+  const musicScreen = check("Start the screensaver when idle", c.musicScreen);
   // One tick for each thing that can be shown on it. true means everything, as first saved.
   const shown = c.musicScreenStatus;
   const ticked = key => shown === true || (Array.isArray(shown) && (shown.includes("all") || shown.includes(key)));
   const choices = [["heating", "Heating"], ["vacuum", "Vacuum"],
     ...(ha.devices || []).map(d => [d.entity, d.name || d.entity])];
   const status = choices.map(([key, label]) => ({ key, box: check(label, ticked(key)) }));
-  const dimmed = check("Use the dimmed screen", c.dimmedScreen ?? true);
-  const musicMinutes = field("Minutes without a touch before it starts while music plays", c.musicMinutes ?? 2, { inputMode: "numeric" });
-  const ambient = check("As a screensaver: also start it when idle, even with no music", c.ambientScreen);
-  const ambientMinutes = field("Minutes without a touch before the screensaver starts", c.ambientMinutes ?? 5, { inputMode: "numeric" });
-  section("Dimmed screen", dimmed.node, musicScreen.node, musicMinutes.node, ambient.node, ambientMinutes.node, el("label", { textContent: "Also show on it" }),
+  const dimmed = check("Use the screensaver", c.dimmedScreen ?? true);
+  const musicMinutes = field("Minutes without a touch", c.musicMinutes ?? 2, { inputMode: "numeric" });
+  const ambient = check("Start it when idle, even with no music", c.ambientScreen);
+  const ambientMinutes = field("Minutes without a touch", c.ambientMinutes ?? 5, { inputMode: "numeric" });
+  section("Screensaver", dimmed.node, el("h3", { textContent: "While music plays" }), musicScreen.node, musicMinutes.node, el("h3", { textContent: "When idle" }), ambient.node, ambientMinutes.node, el("label", { textContent: "Also show on it" }),
     ...status.map(s => s.box.node), el("p", { className: "hint",
-    textContent: "A big clock, the weather, what is coming up (including the second calendar tile while it is due) and anything ticked below, dimmed over the wallpaper; with the album art while music plays. " +
+    textContent: "A big clock, the weather, what is coming up (including the second calendar tile while it is due) and anything ticked under Also show on it, dimmed over the wallpaper; with the album art while music plays. " +
       "Selecting the clock starts it too. " +
       "Any touch leaves it. " +
       "Lintel needs access to Continue watching and Now playing for the music to show. " +
@@ -448,6 +468,16 @@ function build(c, found, apps) {
 
   const updates = check("Tell me about new releases", c.updateCheck ?? true), install = check("Install them during the screensaver", c.autoUpdate);
   section("Updates", updates.node, install.node);
+
+  arrange([
+    ["Where you are", ["Clock"], ["Weather"]],
+    ["Smart home", ["Home Assistant"], ["Heating", ["Tado", "Heating from Tado"], ["Google Nest", "Heating from Google Nest"]], ["Vacuum"], ["Lights and plugs"]],
+    ["Cameras", ["Cameras", ["Doorbell pop-ups", "Doorbell pop-ups"]]],
+    ["Calendars", ["Calendars"]],
+    ["Home screen", ["Layout"], ["Wallpaper"], ["Favourites and apps", ["Hidden apps", "Hidden apps"], ["All apps arrow", null]], ["Continue watching"]],
+    ["Screensaver", ["Screensaver"]],
+    ["Updates and help", ["Updates"]],
+  ]);
 
   return () => {
     const edit = {
@@ -505,12 +535,12 @@ copy.onclick = () => {
 // ---------- The setup guide: the same settings, a few at a time ----------
 const STEPS = [
   ["Where you are", "For the clock and weather.", ["Clock", "Weather"]],
-  ["Wallpaper", "Photos need a free Unsplash key. Without one the background is plain.", ["Wallpaper"]],
-  ["Calendar", "Add calendar links for your events, or skip for a month view.", ["Calendars"]],
   ["Home Assistant", "Optional. It adds your heating, vacuum, lights and cameras. Make a user for the Portal with Administrator off, then a token under Security > Long-lived access tokens.", ["Home Assistant"]],
   ["Your home", "Choose what the Portal may show and switch. Leave blank anything you don't have.", ["Heating", "Vacuum", "Lights and plugs"], true],
-  ["Cameras", "From Home Assistant, or any camera's RTSP link. Skip if you have none.", ["Cameras"]],
-  ["Layout", "Everything is shown to start with. Parts with nothing set up stay hidden.", ["Layout"]],
+  ["Cameras", "From Home Assistant, or any camera's RTSP link, with doorbell pop-ups. Skip if you have none.", ["Cameras"]],
+  ["Calendar", "Add calendar links for your events, or skip for a month view.", ["Calendars"]],
+  ["Home screen", "The look, a wallpaper (photos need a free Unsplash key, otherwise the background is plain) and your favourite apps. Parts with nothing set up stay hidden.", ["Layout", "Wallpaper", "Favourites and apps"]],
+  ["Screensaver", "A dimmed clock, weather and calendar that starts when it's quiet. Optional.", ["Screensaver"]],
 ];
 const about = document.getElementById("about"), stepName = document.getElementById("step"), why = document.getElementById("why"),
   steps = document.getElementById("steps"), back = document.getElementById("back"), skip = document.getElementById("skip"),

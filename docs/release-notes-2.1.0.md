@@ -3,7 +3,7 @@
 Same version as the Lintel TV app (2.1.0), with:
 
 - **A second calendar tile:** off, always on, or on a schedule, optionally only while Home Assistant says you are home.
-- **One dimmed screen:** a dim clock, weather and album art, with a master switch and a start during music and/or as a screensaver.
+- **A screensaver:** a dimmed clock, weather and album art, with a master switch and a start while music plays and/or when idle.
 - **Weather from your Home Assistant home** (`"location": "home"`).
 - **Updates work on Android 10 and earlier**, and the weather card no longer wraps the degree sign.
 - Every setting is on the phone page except your favourites.
