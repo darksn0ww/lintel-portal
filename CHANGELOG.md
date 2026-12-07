@@ -1,0 +1,44 @@
+# Changelog
+
+<img src="docs/images/logo.svg" alt="Lintel logo" width="320">
+
+## 2.1.0
+
+**Lintel for Portal 2.1.0** brings the Portal to the same version as the Lintel TV app (2.1.0), with a second
+calendar tile, one dimmed screen and exact weather from your Home Assistant home.
+
+> **Already on 2.0.1? Install 2.1.0 once with the setup script.** The update check in 2.0.1 is broken on the
+> Portal's Android 10 and refuses every update as "signed with a different key", so 2.0.1 can't update itself.
+> Run the [setup script](README.md#quick-setup) once, and from 2.1.0 on, updates install from the app as normal.
+
+### Second calendar tile
+
+- A second calendar, shown as its own tile. Pick which calendars go on it from your phone.
+- It is **Off**, **Always on**, or **On a schedule** (days and hours; hours ending earlier than they start run past midnight).
+- Optionally show it only while a Home Assistant person or switch says you are home, with a three-minute grace
+  so a brief dropout doesn't flicker it. The phone page disables that field until Home Assistant is connected
+  and explains how it works.
+- The weather card says "Home" only when the tile follows your location, not just a schedule.
+
+### One dimmed screen
+
+- A dim clock with the weather and album art. A **master switch**, plus two ways to start it: **during music**
+  (after 2 minutes without a touch, by default) and **as a screensaver** (after 5 minutes, music or not).
+  Both times are yours to set.
+
+### Weather from your Home Assistant home
+
+- `"location": "home"` takes the weather location from Home Assistant's own home instead of your internet
+  connection's town. A typed town and coordinates are the fallback if Home Assistant can't be reached.
+
+### Fixes and polish
+
+- **Updating works on Android 10 and earlier:** the update's signature was being read wrongly, so every update was refused.
+- The weather card keeps the temperature on one line, so a two-digit or negative temperature no longer wraps its degree sign and pushes the forecast off the card.
+- **Every setting is on the phone page,** except your favourites, which you arrange on the Portal itself.
+- The setup script checks the release is signed with Lintel's key before installing it on Windows too.
+- Added `SECURITY.md`, a checksum-pinned Gradle wrapper and an updated test-only library.
+
+---
+
+Version 2.0.1 was the first public release: touch and accessibility polish.
