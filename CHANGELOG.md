@@ -4,8 +4,9 @@
 
 ## 2.1.0
 
-**Lintel for Portal 2.1.0** brings the Portal to the same version as the Lintel TV app (2.1.0), with a second
-calendar tile, one dimmed screen and exact weather from your Home Assistant home.
+**Lintel for Portal 2.1.0 is a re-launch of Lintel v2, to bring the TV version to feature parity.** The Portal
+and the Lintel TV app now share version numbers, and **every new feature, setting and fix here applies to both**:
+a second calendar tile, one screensaver and exact weather from your Home Assistant home.
 
 > **Already on 2.0.1? Install 2.1.0 once with the setup script.** The update check in 2.0.1 is broken on the
 > Portal's Android 10 and refuses every update as "signed with a different key", so 2.0.1 can't update itself.
@@ -20,10 +21,10 @@ calendar tile, one dimmed screen and exact weather from your Home Assistant home
   and explains how it works.
 - The weather card says "Home" only when the tile follows your location, not just a schedule.
 
-### One dimmed screen
+### One screensaver
 
-- A dim clock with the weather and album art. A **master switch**, plus two ways to start it: **during music**
-  (after 2 minutes without a touch, by default) and **as a screensaver** (after 5 minutes, music or not).
+- A dim clock with the weather and album art. A **master switch**, plus two ways to start it: **while music plays**
+  (after 2 minutes without a touch, by default) and **when idle** (after 5 minutes, music or not).
   Both times are yours to set.
 
 ### Weather from your Home Assistant home
