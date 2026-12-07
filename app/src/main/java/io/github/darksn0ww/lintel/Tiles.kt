@@ -136,7 +136,7 @@ fun TileRow(
 
 /** The home-screen wobble while apps are being rearranged. */
 @Composable
-private fun Modifier.wobble(index: Int): Modifier {
+internal fun Modifier.wobble(index: Int): Modifier {
     // Animations switched off in the system settings: no wobble.
     val still = android.provider.Settings.Global.getFloat(
         androidx.compose.ui.platform.LocalContext.current.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
@@ -195,6 +195,11 @@ fun AppTile(
     onLongClick: (() -> Unit)? = null, edit: TileEdit? = null, labelAlways: Boolean = false, onClick: () -> Unit,
 ) {
     val busy = LocalOpening.current == app.pkg
+    val style = LocalPack.current
+    if (style.pack != null) {
+        PackedAppTile(app, style, style.pack, LocalGoogle.current, modifier, jiggle, badge, onLongClick, edit, busy, labelAlways, onClick)
+        return
+    }
     if (LocalGoogle.current) {
         RoundAppTile(app, modifier, jiggle, badge, onLongClick, edit, busy, onClick)
         return

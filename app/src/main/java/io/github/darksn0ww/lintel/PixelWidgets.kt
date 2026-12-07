@@ -5,6 +5,8 @@ package io.github.darksn0ww.lintel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -64,14 +66,16 @@ val GoogleSans = FontFamily(
 /** How tall these widgets are. */
 val PixelH = 128.dp
 
-private val Blue = Color(0xFFA8C7FA)
-private val BlueDeep = Color(0xFF0B57D0)
-private val Ink = Color(0xFF062E6F)
-private val Pale = Color(0xFFD3E3FD)
+// The widgets' colours. An icon pack that themes widgets swaps them for its own: its ink for the
+// pale words and chips, and a contrasting colour for the words on those chips.
+private val Blue: Color @Composable get() = widgetSkin()?.ink ?: Color(0xFFA8C7FA)
+private val BlueDeep: Color @Composable get() = widgetSkin()?.let { it.ring ?: it.ink } ?: Color(0xFF0B57D0)
+private val Ink: Color @Composable get() = widgetSkin()?.let { if (it.ink.luminance() > 0.5f) Color(0xFF1C1C1C) else Color.White } ?: Color(0xFF062E6F)
+private val Pale: Color @Composable get() = widgetSkin()?.ink ?: Color(0xFFD3E3FD)
 private val Sky = Color(0xFF284777)
-private val SkyPill = Color(0xFF3B5C92)
+private val SkyPill: Color @Composable get() = widgetSkin()?.ink?.copy(alpha = 0.18f) ?: Color(0xFF3B5C92)
 private val Surface1 = Color(0xFF1E1F23)
-private val Soft = Color(0xFFC4C7C5)
+private val Soft: Color @Composable get() = widgetSkin()?.ink?.copy(alpha = 0.75f) ?: Color(0xFFC4C7C5)
 private val CardShapeP = RoundedCornerShape(28.dp)
 
 private val MonthName = DateTimeFormatter.ofPattern("MMMM")
@@ -96,16 +100,28 @@ private fun PixelCard(
     onClick: (() -> Unit)?, modifier: Modifier, color: Color, shape: Shape = CardShapeP, ring: Color = Color.White,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val skin = widgetSkin()
+    val dressed = skin?.shape ?: shape
     Surface(
         onClick = onClick ?: {},
-        modifier = modifier,
-        shape = ClickableSurfaceDefaults.shape(shape),
+        modifier = if (skin != null) modifier.packShadow(skin.shadow, skin.glow, dressed) else modifier,
+        shape = ClickableSurfaceDefaults.shape(dressed),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = color, focusedContainerColor = color, contentColor = Color.White, focusedContentColor = Color.White,
+            containerColor = if (skin != null) Color.Transparent else color,
+            focusedContainerColor = if (skin != null) Color.Transparent else color,
+            contentColor = Color.White, focusedContentColor = Color.White,
         ),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(3.dp, ring), shape = shape)),
-    ) { Box(Modifier.fillMaxSize(), content = content) }
+        border = ClickableSurfaceDefaults.border(
+            border = if (skin?.ring != null) Border(BorderStroke(skin.ringWidth, skin.ring), shape = dressed) else Border.None,
+            focusedBorder = Border(BorderStroke(3.dp, ring), shape = dressed),
+        ),
+    ) {
+        if (skin == null) Box(Modifier.fillMaxSize(), content = content)
+        else CompositionLocalProvider(LocalInk provides skin.ink) {
+            Box(Modifier.fillMaxSize().background(skin.fill), content = content)
+        }
+    }
 }
 
 @Composable
@@ -121,6 +137,9 @@ private fun minuteNow() = produceState(LocalDateTime.now().withSecond(0).withNan
 fun PixelClock(modifier: Modifier, onClick: () -> Unit) {
     val now by minuteNow()
     // Blue round the pale face: a white ring would hardly show.
+    val hourHand = if (widgetSkin() != null) Pale else Ink // on a pack's own colour, the pale one shows
+    val minuteHand = BlueDeep
+    val pale = Pale
     PixelCard(onClick, modifier, Pale, Cookie, ring = BlueDeep) {
         Canvas(Modifier.fillMaxSize()) {
             val centre = Offset(size.width / 2, size.height / 2)
@@ -130,9 +149,9 @@ fun PixelClock(modifier: Modifier, onClick: () -> Unit) {
                 val end = Offset(centre.x + radius * length * cos(a).toFloat(), centre.y + radius * length * sin(a).toFloat())
                 drawLine(color, centre, end, width.dp.toPx(), StrokeCap.Round)
             }
-            hand((now.hour % 12 + now.minute / 60f) / 12f, 0.44f, 9f, Ink)
-            hand(now.minute / 60f, 0.68f, 6f, BlueDeep)
-            drawCircle(Pale, 3.dp.toPx(), centre)
+            hand((now.hour % 12 + now.minute / 60f) / 12f, 0.44f, 9f, hourHand)
+            hand(now.minute / 60f, 0.68f, 6f, minuteHand)
+            drawCircle(pale, 3.dp.toPx(), centre)
         }
         Txt(
             "${now.format(DayShort)} ${now.dayOfMonth}", 12.sp, FontWeight.Bold,

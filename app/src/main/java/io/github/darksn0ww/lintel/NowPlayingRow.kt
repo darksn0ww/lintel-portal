@@ -188,12 +188,15 @@ private fun PixelPlayer(now: NowPlaying, modifier: Modifier, row: Boolean, onOpe
     val focus = remember { PlayerFocus() }
     var opening by remember { mutableStateOf(false) }
     val grow by animateFloatAsState(if (opening) 1.06f else 1f, label = "grow")
-    val shape = RoundedCornerShape(28.dp)
+    val skin = widgetSkin()
+    val shape = skin?.shape ?: RoundedCornerShape(28.dp)
     BoxWithConstraints(
         modifier
             .graphicsLayer { scaleX = grow; scaleY = grow }
+            .then(if (skin != null) Modifier.packShadow(skin.shadow, skin.glow, shape) else Modifier)
             .clip(shape)
             .background(Color(0xFF303134))
+            .then(if (skin?.ring != null && !opening) Modifier.border(skin.ringWidth, skin.ring, shape) else Modifier)
             .then(if (opening) Modifier.border(3.dp, Color.White, shape) else Modifier)
             .focusProperties { enter = { focus.previous } }
             .focusGroup(),
@@ -332,15 +335,16 @@ private fun ApplePlayer(now: NowPlaying, modifier: Modifier, row: Boolean, onOpe
     val art = remember(now.art) { now.art?.asImageBitmap() }
     val average = remember(now.art) { averageOf(now.art) }
     val focus = remember { PlayerFocus() }
-    val shape = RoundedCornerShape(if (row) 20.dp else 24.dp)
+    val skin = widgetSkin()
+    val shape = skin?.shape ?: RoundedCornerShape(if (row) 20.dp else 24.dp)
     BoxWithConstraints(
-        modifier.clip(shape)
+        modifier.then(if (skin != null) Modifier.packShadow(skin.shadow, skin.glow, shape) else Modifier).clip(shape)
             .background(
                 Brush.verticalGradient(
                     listOf(average?.darker(0.55f) ?: Color(0xFF2C2C2E), average?.darker(0.35f) ?: Color(0xFF1C1C1E)),
                 ),
             )
-            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+            .border(if (skin?.ring != null) skin.ringWidth else 1.dp, skin?.ring ?: Color.White.copy(alpha = 0.10f), shape)
             .focusProperties { enter = { focus.previous } }
             .focusGroup(),
     ) {

@@ -26,7 +26,7 @@ private fun JSONObject.texts(key: String): List<String> =
 /** Just the server's name, so a saved link can be recognised without giving away what's secret in it. */
 fun hostOf(link: String): String = runCatching { URI(encodedLogin(link.trim())).host }.getOrNull().orEmpty().ifEmpty { "saved link" }
 
-private val PLAIN = listOf("theme", "setupDone", "unsplashMix", "webArtwork", "nowPlaying", "nowPlayingIn", "twelveHourClock", "place", "location", "latitude", "longitude", "wallpaperMinutes", "updateCheck", "calendarRefreshOnWake", "autoUpdate", "musicScreen", "musicScreenStatus", "dimmedScreen", "musicMinutes", "ambientScreen", "ambientMinutes", "allAppsButton", "snapshotSeconds", "tado", "tadoZone")
+private val PLAIN = listOf("theme", "setupDone", "unsplashMix", "webArtwork", "nowPlaying", "nowPlayingIn", "twelveHourClock", "place", "location", "latitude", "longitude", "wallpaperMinutes", "updateCheck", "calendarRefreshOnWake", "autoUpdate", "musicScreen", "musicScreenStatus", "dimmedScreen", "musicMinutes", "ambientScreen", "ambientMinutes", "allAppsButton", "snapshotSeconds", "tado", "tadoZone", "themeWidgets")
 private val HA_PLAIN = listOf("climate", "temperature", "humidity", "name", "vacuum", "battery", "mapSelect", "dockMap", "schedule")
 
 /**
@@ -36,6 +36,9 @@ private val HA_PLAIN = listOf("climate", "temperature", "humidity", "name", "vac
 fun forPage(config: JSONObject): JSONObject {
     val out = JSONObject()
     PLAIN.forEach { if (config.has(it)) out.put(it, config.get(it)) }
+    out.put("iconPack", config.optString("iconPack"))
+    out.put("neonAccent", config.optString("neonAccent"))
+    out.put("duotone", JSONArray(config.texts("duotone")))
     out.put("unsplashSaved", config.optString("unsplashKey").isNotBlank())
     out.put("unsplashQueries", JSONArray(config.texts("unsplashQueries")))
     out.put("hidden", JSONArray(config.texts("hidden")))
@@ -109,6 +112,11 @@ private fun link(value: String, vararg schemes: String): String {
 fun applyEdit(current: JSONObject, edit: JSONObject): JSONObject {
     val out = JSONObject(current.toString())
     PLAIN.forEach { if (edit.has(it)) out.put(it, edit.get(it)) }
+    if (edit.has("iconPack")) out.put("iconPack", edit.optString("iconPack").takeIf { iconPackById(it) != null } ?: "")
+    if (edit.has("neonAccent")) out.put("neonAccent", edit.optString("neonAccent").takeIf { hexColour(it) != null } ?: "")
+    if (edit.has("duotone")) {
+        edit.texts("duotone").takeIf { it.size == 2 && it.all { c -> hexColour(c) != null } }?.let { out.put("duotone", JSONArray(it)) }
+    }
     edit.optString("unsplashKey").trim().takeIf { it.isNotEmpty() }?.let { out.put("unsplashKey", it) }
     if (edit.has("unsplashQueries")) {
         // Search words for the photos; with none, the app falls back to landscapes.

@@ -43,6 +43,7 @@
   a { color: #0a84ff; }
   /* The page follows the look chosen for the Portal: Google's tones and pill buttons. */
   body.google { background: #111318; font-family: "Google Sans", Roboto, system-ui, sans-serif; }
+  input[type=color] { width: 56px; height: 40px; padding: 2px; margin-right: 8px; }
   body.google details { background: #1e2025; border-radius: 28px; }
   body.google input, body.google select, body.google textarea { background: #33353a; border-radius: 16px; }
   body.google button { background: #33353a; border-radius: 999px; }
@@ -448,6 +449,25 @@ function build(c, found, apps) {
   pickLook();
   section("Layout", el("label", { textContent: "Look" }), look, el("label", { textContent: "Now playing" }), playingStyle, appleBox, googleBox);
 
+  // Icon packs restyle each app's own icon or banner; nothing is downloaded or bundled.
+  const packList = el("select", {}, ...[["", "Stock: the app's own look"], ["google", "Google TV"], ["apple", "Apple TV"], ["glass", "Frosted glass"], ["mono", "Mono"], ["neon", "Neon outline"], ["sticker", "Sticker"], ["clay", "Soft clay"], ["duo", "Duotone"]].map(([value, textContent]) => el("option", { value, textContent })));
+  packList.value = c.iconPack || "";
+  const packWidgets = check("Theme the widgets too", c.themeWidgets ?? true);
+  const neonOwn = check("Neon: use each app's own colour", !c.neonAccent);
+  const neonPick = el("input", { type: "color", value: c.neonAccent || "#4dd6ff" });
+  const duoFrom = el("input", { type: "color", value: (c.duotone || [])[0] || "#ff5fa2" });
+  const duoTo = el("input", { type: "color", value: (c.duotone || [])[1] || "#6a4dff" });
+  const duoPresets = el("select", {}, el("option", { value: "", textContent: "Presets" }),
+    ...[["Sunset", "#FF5FA2", "#6A4DFF"], ["Ocean", "#00D4AA", "#0066FF"], ["Ember", "#FFB347", "#FF3D3D"], ["Forest", "#9BE15D", "#00A38A"], ["Slate", "#E9ECF2", "#4A5266"]].map(([textContent, a, b]) => el("option", { value: a + "," + b, textContent })));
+  duoPresets.onchange = () => { if (duoPresets.value) [duoFrom.value, duoTo.value] = duoPresets.value.toLowerCase().split(","); };
+  const packNeon = el("div", {}, neonOwn.node, el("label", { textContent: "Neon accent colour" }), neonPick);
+  const packDuo = el("div", {}, el("label", { textContent: "Duotone colours" }), duoPresets, duoFrom, duoTo);
+  const showPack = () => { packNeon.hidden = packList.value !== "neon"; packDuo.hidden = packList.value !== "duo"; };
+  packList.onchange = showPack;
+  showPack();
+  section("Icon pack", el("label", { textContent: "Style of the app icons" }), packList, packWidgets.node, packNeon, packDuo,
+    el("p", { className: "hint", textContent: "A pack changes the shape, plate, tint and shadow of your apps' own icons, wide in the Apple TV look and round in the Google TV one. Stock leaves them as they are." }));
+
   const musicScreen = check("Start the screensaver when idle", c.musicScreen);
   // One tick for each thing that can be shown on it. true means everything, as first saved.
   const shown = c.musicScreenStatus;
@@ -478,7 +498,7 @@ function build(c, found, apps) {
     ["Smart home", ["Home Assistant"], ["Heating", ["Tado", "Heating from Tado"], ["Google Nest", "Heating from Google Nest"]], ["Vacuum"], ["Lights and plugs"]],
     ["Cameras", ["Cameras", ["Doorbell pop-ups", "Doorbell pop-ups"]]],
     ["Calendars", ["Calendars"]],
-    ["Home screen", ["Layout"], ["Wallpaper"], ["Favourites and apps", ["Hidden apps", "Hidden apps"], ["All apps arrow", null]], ["Continue watching"]],
+    ["Home screen", ["Layout"], ["Icon pack"], ["Wallpaper"], ["Favourites and apps", ["Hidden apps", "Hidden apps"], ["All apps arrow", null]], ["Continue watching"]],
     ["Screensaver", ["Screensaver"]],
     ["Updates and help", ["Updates"]],
   ]);
@@ -491,6 +511,7 @@ function build(c, found, apps) {
       wallpaperMinutes: Number(minutes.input.value) || 10, unsplashKey: unsplash.input.value, wallpaper: ownPicture.input.value, wallpaperRemove: ownRemove.input.checked,
       unsplashMix: mix.input.checked,
       unsplashQueries: [...photos.filter(p => p.input.checked).map(p => p.q), ...own.input.value.split(",")],
+      iconPack: packList.value, themeWidgets: packWidgets.input.checked, neonAccent: neonOwn.input.checked ? "" : neonPick.value.toUpperCase(), duotone: [duoFrom.value.toUpperCase(), duoTo.value.toUpperCase()],
       theme: look.value, twelveHourClock: twelve.input.checked, nowPlaying: ["row", "off"].includes(playingStyle.value) ? playingStyle.value : "widget",
       nowPlayingIn: ["row", "off"].includes(playingStyle.value) ? c.nowPlayingIn || "alternate" : playingStyle.value, webArtwork: artwork.input.checked,
       updateCheck: updates.input.checked, calendarRefreshOnWake: refreshOnWake.input.checked, autoUpdate: install.input.checked, dimmedScreen: dimmed.input.checked, musicScreen: musicScreen.input.checked, musicMinutes: Math.max(1, Number(musicMinutes.input.value) || 2), ambientScreen: ambient.input.checked, ambientMinutes: Number(ambientMinutes.input.value) || 5, allAppsButton: allApps.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
@@ -545,6 +566,7 @@ const STEPS = [
   ["Cameras", "From Home Assistant, or any camera's RTSP link, with doorbell pop-ups. Skip if you have none.", ["Cameras"]],
   ["Calendar", "Add calendar links for your events, or skip for a month view.", ["Calendars"]],
   ["Home screen", "The look, a wallpaper (photos need a free Unsplash key, otherwise the background is plain) and your favourite apps. Parts with nothing set up stay hidden.", ["Layout", "Wallpaper", "Favourites and apps"]],
+  ["Icon pack", "Optional. Restyle your app icons, and the widgets to match: Google TV, Apple TV, frosted glass, mono, neon, sticker, clay or duotone.", ["Icon pack"]],
   ["Screensaver", "A dimmed clock, weather and calendar that starts when it's quiet. Optional.", ["Screensaver"]],
 ];
 const about = document.getElementById("about"), stepName = document.getElementById("step"), why = document.getElementById("why"),

@@ -8,6 +8,10 @@ for Google TV, adapted for a 10-inch touch screen with no remote. Written in Kot
 
 **Website: [lintel.brwn.is/portal](https://lintel.brwn.is/portal/)**
 
+Lintel is a tried and tested app: it has been through many rounds of testing on a real Portal, bug fixes and code reviews, and
+its screens have automated tests. Want something different? It is open source, so you can also point your own AI agent
+at the code to make your own changes.
+
 **[Quick setup](#quick-setup)** · [Features](#features) · [Supported devices](#supported-devices) ·
 [Apps on a Portal](#apps-on-a-portal) · [Settings](#settings) · [Second calendar](#second-calendar-tile) ·
 [Permissions](#permissions) · [Security](#security) · [Bug reports](#bug-reports) · [Known limits](#known-limits)
@@ -40,6 +44,7 @@ TV version, which is the same design.
 - **Cameras:** stills, and live video from [Home Assistant](https://github.com/darksn0ww/lintel#cameras) or RTSP links
 - **Wallpaper:** photos from Unsplash by category, with a "New wallpaper" tile, or your own picture
 - **Layout:** choose which widgets and rows show, and in what order
+- **[Icon packs](#icon-packs):** eight styles for your app icons and widgets, applied to each app's own icon
 
 **The screensaver**
 
@@ -174,6 +179,27 @@ The page groups settings by topic: where you are, smart home, cameras, calendars
 On the Portal, choose **Settings from phone** in All apps and scan the code with your phone. The Portal shows a
 short web page that changes the same settings as `config.json`, with an optional PIN. The page is **not
 encrypted** on your network (see [Security](#security)).
+
+## Icon packs
+
+Pick a style for your app icons, and for the widgets to match, under **Settings from phone > Home screen > Icon pack**
+(the setup guide has a step for it too), or set `"iconPack"` in `config.json`. Stock, the default, leaves everything as it was.
+
+| `iconPack` | Style |
+| --- | --- |
+| `google` | Google TV: banner cards with small corners |
+| `apple` | Apple TV: raised, glossy rounded tiles |
+| `glass` | Frosted glass: a translucent plate behind a smaller icon |
+| `mono` | Mono: every icon in greys on a dark round plate |
+| `neon` | Neon outline: a glowing ring on a dark plate |
+| `sticker` | Sticker: a thick outline, a hard shadow, a slight tilt |
+| `clay` | Soft clay: light, raised plates |
+| `duo` | Duotone: icons over a two-colour gradient |
+
+- Wide tiles in the Apple TV style (`"theme": ""`, the default) and round ones in the Google TV style (`"theme": "googletv"`), so a pack follows your look.
+- `themeWidgets` (default `true`) dresses the clock, weather, heating, calendar and Now playing cards in the pack too. Turn it off to keep them as they were.
+- `neonAccent` (`"#RRGGBB"`, blank for each app's own colour) and `duotone` (two `"#RRGGBB"` colours; the phone page has presets such as Sunset and Ocean) set the colours of those two packs.
+- A pack only changes how each app's own icon or banner is drawn: its shape, plate, padding, tint and shadow. Lintel contains no app logos of its own.
 
 ## Second calendar tile
 

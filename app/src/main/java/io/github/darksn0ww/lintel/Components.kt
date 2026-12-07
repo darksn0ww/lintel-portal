@@ -63,7 +63,7 @@ fun Txt(
     weight: FontWeight = FontWeight.Normal,
     modifier: Modifier = Modifier,
     alpha: Float = 1f,
-    color: Color = Color.White,
+    color: Color = LocalInk.current,
     letterSpacing: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = TextUnit.Unspecified,
     maxLines: Int = Int.MAX_VALUE,

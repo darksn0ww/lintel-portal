@@ -2,6 +2,7 @@
 
 A re-launch of Lintel v2 that brings the TV version to feature parity: the Portal and the TV app now share version numbers, and every new feature, setting and fix applies to both. New:
 
+- **Icon packs:** eight styles for your app icons, and for the widgets to match: Google TV, Apple TV, frosted glass, mono, neon, sticker, clay and duotone. Pick one under Settings from phone > Home screen > Icon pack. Stock stays the default.
 - **A second calendar tile:** off, always on, or on a schedule, optionally only while Home Assistant says you are home.
 - **One screensaver:** a dim clock, weather and album art, with a master switch and **While music plays** and/or **When idle** starts.
 - **Weather from your Home Assistant home** (`"location": "home"`).

@@ -100,6 +100,10 @@ data class Config(
     val allAppsButton: Boolean = false, // an "All apps" arrow at the end of the favourites row
     val theme: String = "", // blank for the Apple TV style, or "googletv"
     val googleLayout: GoogleLayout = GoogleLayout(),
+    val iconPack: String = "", // blank for the app's own look, else an id from ICON_PACKS
+    val themeWidgets: Boolean = true, // dress the widgets in the pack too
+    val neonAccent: String = "", // "#RRGGBB" for Neon, blank for each app's own colour
+    val duotone: List<String> = SUNSET, // the two "#RRGGBB" colours of Duotone
     val autoUpdate: Boolean = false, // and install them while the screensaver is on
 ) {
     companion object {
@@ -224,6 +228,10 @@ data class Config(
             allAppsButton = j.optBoolean("allAppsButton"),
             theme = j.optString("theme"),
             googleLayout = GoogleLayout.from(j.optJSONObject("googleLayout")),
+            iconPack = j.optString("iconPack").takeIf { iconPackById(it) != null } ?: "",
+            themeWidgets = j.optBoolean("themeWidgets", true),
+            neonAccent = j.optString("neonAccent").takeIf { hexColour(it) != null } ?: "",
+            duotone = j.optJSONArray("duotone")?.let { a -> List(a.length()) { a.optString(it) } }?.takeIf { it.size == 2 && it.all { c -> hexColour(c) != null } } ?: SUNSET,
             autoUpdate = j.optBoolean("autoUpdate"),
         )
     }

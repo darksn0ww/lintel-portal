@@ -592,7 +592,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
 
     val scrollMargin = with(LocalDensity.current) { 44.dp.toPx() }
     val bringSpec = remember(scrollMargin) { MinimalScroll(scrollMargin) }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides bringSpec, LocalGoogle provides google, LocalOpening provides opening) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides bringSpec, LocalGoogle provides google, LocalOpening provides opening, LocalPack provides remember(config) { PackStyle.of(config) }) {
         Box(
             Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent {
                 touched[0] = SystemClock.elapsedRealtime()
