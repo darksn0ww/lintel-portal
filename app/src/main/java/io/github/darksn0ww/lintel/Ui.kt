@@ -153,20 +153,35 @@ fun Dashboard(homePresses: StateFlow<Int>) {
     }
 
     var foundPlace by remember { mutableStateOf("") }
-    val weather by produceState<Weather?>(null, config.loaded, config.autoLocation, config.latitude, config.longitude) {
+    val weather by produceState<Weather?>(null, config.loaded, config.autoLocation, config.homeLocation, config.homeAssistant, config.latitude, config.longitude) {
         if (!config.loaded) return@produceState
         var found: Place? = null
+        var homeAt = 0L
+        var homeTries = 0
         while (true) {
             runCatching {
                 withContext(Dispatchers.IO) {
+                    // Home Assistant's home zone, looked at again hourly. If it can't be reached the last
+                    // answer stands, then the typed coordinates (or the automatic lookup, if that is on).
+                    if (config.homeLocation && System.currentTimeMillis() - homeAt > 60 * 60_000L) {
+                        val ha = config.homeAssistant?.takeIf { it.connected }
+                        val home = runCatching { ha?.let { HomeZone.from(HomeAssistant(it.url, it.token).find(HomeZone.ENTITY)) } }.getOrNull()
+                        if (home != null) { found = home; homeAt = System.currentTimeMillis() }
+                    }
                     if (config.autoLocation && found == null) found = Locator.find()
                     WeatherApi.fetch(found?.latitude ?: config.latitude, found?.longitude ?: config.longitude)
                 }
             }.onSuccess {
-                foundPlace = found?.name.orEmpty()
-                value = it
+                // "home" with no town typed: for the first few minutes, rather than London's weather, none.
+                val noPlaceYet = config.homeLocation && homeAt == 0L && homeTries < 15 && config.place.isBlank() && found == null
+                if (!noPlaceYet) {
+                    foundPlace = found?.name.orEmpty()
+                    value = it
+                }
             }
-            delay(if (value == null) 60_000L else 15 * 60_000L)
+            // Home Assistant not answering yet (the TV often starts first): try it again soon, for a while.
+            val waitingForHome = config.homeLocation && homeAt == 0L && homeTries++ < 15
+            delay(if (value == null || waitingForHome) 60_000L else 15 * 60_000L)
         }
     }
 

@@ -162,4 +162,9 @@ class AlternateCalendarTest {
         val edit = JSONObject("""{"calendars":[],"secondCalendar":{"mode":"schedule","days":[],"from":"","to":""}}""")
         assertFalse(applyEdit(JSONObject(), edit).has("alternateCalendar"))
     }
+
+    @Test fun thePhoneCanSwitchTheDimmedScreenAndArrowOn() {
+        val out = applyEdit(JSONObject(), JSONObject("""{"ambientScreen":true,"ambientMinutes":3,"allAppsButton":true}"""))
+        assertTrue(out.getBoolean("ambientScreen")); assertEquals(3, out.getInt("ambientMinutes")); assertTrue(out.getBoolean("allAppsButton"))
+    }
 }

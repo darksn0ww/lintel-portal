@@ -209,6 +209,12 @@ function build(c, found) {
   const ha = c.homeAssistant;
   const place = field("Place name shown on the weather", c.place);
   const auto = check("Find my location automatically", c.location === "auto");
+  const home = check("Use my Home Assistant's home location", c.location === "home");
+  auto.input.onchange = () => { if (auto.input.checked) home.input.checked = false; };
+  // Home Assistant's address is asked further down: say so if it's missing, rather than show London's weather.
+  const homeNote = el("p", { className: "hint" });
+  const checkHome = () => { homeNote.textContent = home.input.checked && !url.input.value.trim() ? "This needs Home Assistant: add its address under Home Assistant too." : ""; };
+  home.input.onchange = () => { if (home.input.checked) auto.input.checked = false; checkHome(); };
   const lat = field("Latitude", c.latitude, { inputMode: "decimal" }), lon = field("Longitude", c.longitude, { inputMode: "decimal" });
   const twelve = check("Use a 12-hour clock", c.twelveHourClock);
   section("Clock", twelve.node);
@@ -222,7 +228,7 @@ function build(c, found) {
         results.replaceChildren(...(towns.length ? towns.map(t => {
           const pick = el("button", { type: "button", className: "found", textContent: t.name + (t.region ? ", " + t.region : "") });
           pick.onclick = () => {
-            place.input.value = t.name; lat.input.value = t.latitude; lon.input.value = t.longitude; auto.input.checked = false;
+            place.input.value = t.name; lat.input.value = t.latitude; lon.input.value = t.longitude; auto.input.checked = false; // "home" keeps the town as its fallback
             results.replaceChildren(el("p", { className: "hint", textContent: "Weather for " + t.name + "." }));
           };
           return pick;
@@ -231,11 +237,14 @@ function build(c, found) {
       .catch(() => results.replaceChildren(el("p", { className: "hint", textContent: "The Portal couldn't search just now." })));
   };
   town.input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find.onclick(); } };
-  section("Weather", town.node, find, results, place.node, auto.node,
-    el("p", { className: "hint", textContent: "Automatic sends the Portal's internet address to geojs.io. With neither, the weather is London's." }),
+  section("Weather", town.node, find, results, place.node, auto.node, home.node, homeNote,
+    el("p", { className: "hint", textContent: "Automatic sends the Portal's internet address to geojs.io, and is only accurate to the town your internet provider is in. Home Assistant's home location is the one set in Home Assistant, so it is exact; the latitude and longitude below are used if it can't be reached. With none of these, the weather is London's." }),
     lat.node, lon.node);
 
   const unsplash = field("Unsplash access key", "", { type: "password", placeholder: c.unsplashSaved ? "Saved. Leave blank to keep it" : "" });
+  const ownPicture = field("Your own wallpaper link (https), instead of photos", "", { type: "url",
+    placeholder: c.wallpaper.kind === "link" ? "Saved (" + c.wallpaper.host + "). Leave blank to keep it" : c.wallpaper.kind === "file" ? "A picture installed with the settings is used" : "" });
+  const ownRemove = check("Stop using my own wallpaper", false);
   const minutes = field("Minutes between wallpapers", c.wallpaperMinutes ?? 10, { inputMode: "numeric" });
   // Photo categories are just search words; any you added yourself stay in the list.
   const categories = ["landscape", "nature", "mountains", "ocean", "forest", "snow", "desert", "flowers", "animals",
@@ -245,7 +254,7 @@ function build(c, found) {
     .map(q => ({ q, ...check(q.charAt(0).toUpperCase() + q.slice(1), saved.includes(q)) }));
   const own = field("Add your own, separated by commas", "");
   const mix = check("Shuffle between the ticked categories", c.unsplashMix);
-  section("Wallpaper", unsplash.node, minutes.node, el("label", { textContent: "Photo categories" }),
+  section("Wallpaper", unsplash.node, minutes.node, ownPicture.node, ...(c.wallpaper.kind ? [ownRemove.node] : []), el("label", { textContent: "Photo categories" }),
     ...photos.map(p => p.node), own.node, ...explained(mix,
       "Normally each batch of 30 photos comes from one category. This mixes up to five of your ticked categories in each batch, using that many Unsplash calls instead of one."));
 
@@ -310,7 +319,8 @@ function build(c, found) {
   // Kept in the order they were saved in; new ones go after.
   const cameras = { read: () => [...picked.read(), ...linked.read()]
     .sort((a, b) => (a.from < 0 ? Infinity : a.from) - (b.from < 0 ? Infinity : b.from)) };
-  section("Cameras",
+  const snapshots = field("Seconds between camera pictures", c.snapshotSeconds ?? 15, { inputMode: "numeric" });
+  section("Cameras", snapshots.node,
     el("p", { className: "hint", textContent: "From Home Assistant: no links or passwords on the Portal, with live video a few seconds behind." }),
     ...(haCameras.length ? [] : [el("p", { className: "hint", textContent: "To pick from a list, save the Home Assistant address and token first, then scan the code again." })]),
     ...picked.nodes,
@@ -318,10 +328,13 @@ function build(c, found) {
     ...linked.nodes);
 
   const url = field("Address", ha.url, { type: "url", placeholder: "http://192.168.1.10:8123" });
+  url.input.addEventListener("input", checkHome);
   const secret = field("Long-lived access token", "", { type: "password", placeholder: ha.tokenSaved ? "Saved. Leave blank to keep it" : "" });
+  checkHome();
   const climate = entity("Thermostat", ha.climate), temperature = entity("Room temperature sensor", ha.temperature),
     humidity = entity("Humidity sensor", ha.humidity), room = field("Room name", ha.name),
-    control = check("Let the Portal change the temperature", ha.heatingControl);
+    control = check("Let the Portal change the temperature", ha.heatingControl),
+    heatingSchedule = entity("Heating schedule sensor (optional, from tools/tado-schedule.py)", ha.schedule);
   const vacuum = entity("Robot vacuum", ha.vacuum), battery = entity("Vacuum battery sensor", ha.battery),
     maps = field("Vacuum maps, separated by commas", ha.maps.join(", ")), mapSelect = entity("Which floor is selected", ha.mapSelect),
     dock = entity("Map of the only dock's floor", ha.dockMap);
@@ -330,12 +343,29 @@ function build(c, found) {
     const name = field("Name", item.name), id = entity("Light or plug", item.entity);
     return { nodes: [name.node, id.node], read: () => ({ name: name.input.value, entity: id.input.value }) };
   }, "Add a light or plug");
+  const care = list(ha.care || [], item => {
+    const name = field("Name (for example Filter)", item.name), id = entity("Sensor with the time left", item.entity);
+    return { nodes: [name.node, id.node], read: () => ({ name: name.input.value, entity: id.input.value }) };
+  }, "Add a vacuum part to watch");
   const unlisted = el("p", { className: "hint", textContent:
     "To pick from a list, save the Home Assistant address and token first, then scan the code again." });
   section("Home Assistant", url.node, secret.node);
-  section("Heating", climate.node, temperature.node, humidity.node, room.node, control.node);
-  section("Vacuum", vacuum.node, battery.node, maps.node, mapSelect.node, dock.node);
+  section("Heating", climate.node, temperature.node, humidity.node, room.node, control.node, heatingSchedule.node);
+  section("Vacuum", vacuum.node, battery.node, maps.node, mapSelect.node, dock.node, ...care.nodes);
   section("Lights and plugs", ...(found.length ? [] : [unlisted]), ...devices.nodes);
+
+  // Other heating: Tado, or Google Nest through its own developer project. Ignored when Home Assistant has a thermostat.
+  const tadoOn = check("Use Tado for the heating", c.tado), tadoZone = field("Tado room name (blank for the first)", c.tadoZone);
+  section("Tado", tadoOn.node, tadoZone.node, el("p", { className: "hint", textContent: "Tado asks you to sign in on the screen once. Home Assistant's thermostat is used instead when it is set." }));
+  const nestc = c.nest || {};
+  const nestProject = field("Nest project ID", nestc.projectId), nestClient = field("Nest OAuth client ID", nestc.clientId),
+    nestSecret = field("Nest client secret", "", { type: "password", placeholder: nestc.secretsSaved ? "Saved. Leave blank to keep it" : "" }),
+    nestRefresh = field("Nest refresh token", "", { type: "password", placeholder: nestc.secretsSaved ? "Saved. Leave blank to keep it" : "" }),
+    nestRoom = field("Nest room name (blank for the first)", nestc.room);
+  section("Google Nest", nestProject.node, nestClient.node, nestSecret.node, nestRefresh.node, nestRoom.node,
+    el("p", { className: "hint", textContent: "Clear the project ID to remove Nest." }));
+  const hidden = field("Apps to hide from the list of apps (package names, separated by commas)", (c.hidden || []).join(", "));
+  section("Hidden apps", hidden.node);
 
   const alerts = list(c.alerts, item => {
     const id = entity("Doorbell (for example event.front_door_doorbell)", item.entity), camera = field("Show this camera (its name)", item.camera),
@@ -401,17 +431,30 @@ function build(c, found) {
       "Lintel needs access to Continue watching and Now playing for it to work. " +
       "Lights and plugs you've only just added show up here after you save and scan again." }));
 
+  const ambient = check("Dim the screen to a clock, weather and what's coming up after a while", c.ambientScreen);
+  const ambientMinutes = field("Minutes without " + "a touch" + " before it starts", c.ambientMinutes ?? 5, { inputMode: "numeric" });
+  section("Dimmed screen", ambient.node, ambientMinutes.node, el("p", { className: "hint",
+    textContent: "Selecting the clock starts it too. A touch leaves it. " +
+      "It shows your calendars (including the second tile while it is due), the weather and any Home Assistant status you ticked under Music screen. Music playing in the background shows on it too." }));
+
+  const allApps = check("Put an arrow at the end of your favourites that opens all your apps", c.allAppsButton);
+  section("All apps arrow", allApps.node);
+
   const updates = check("Tell me about new releases", c.updateCheck ?? true), install = check("Install them during the screensaver", c.autoUpdate);
   section("Updates", updates.node, install.node);
 
   return () => {
     const edit = {
-      place: place.input.value, location: auto.input.checked ? "auto" : "",
-      wallpaperMinutes: Number(minutes.input.value) || 10, unsplashKey: unsplash.input.value,
+      place: place.input.value, // Saved as ticked, even before Home Assistant's address (a later step in the guide): until it can
+      // be asked, the Portal uses the latitude and longitude.
+      location: home.input.checked ? "home" : auto.input.checked ? "auto" : "",
+      wallpaperMinutes: Number(minutes.input.value) || 10, unsplashKey: unsplash.input.value, wallpaper: ownPicture.input.value, wallpaperRemove: ownRemove.input.checked,
       unsplashMix: mix.input.checked,
       unsplashQueries: [...photos.filter(p => p.input.checked).map(p => p.q), ...own.input.value.split(",")],
       theme: look.value, twelveHourClock: twelve.input.checked, nowPlaying: playingStyle.value, webArtwork: artwork.input.checked,
-      updateCheck: updates.input.checked, autoUpdate: install.input.checked, musicScreen: musicScreen.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
+      updateCheck: updates.input.checked, autoUpdate: install.input.checked, musicScreen: musicScreen.input.checked, ambientScreen: ambient.input.checked, ambientMinutes: Number(ambientMinutes.input.value) || 5, allAppsButton: allApps.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
+      hidden: hidden.input.value.split(","), snapshotSeconds: Math.max(5, Number(snapshots.input.value) || 15), tado: tadoOn.input.checked, tadoZone: tadoZone.input.value,
+      nest: { projectId: nestProject.input.value, clientId: nestClient.input.value, clientSecret: nestSecret.input.value, refreshToken: nestRefresh.input.value, room: nestRoom.input.value },
       calendars: calendars.read(),
       secondCalendar: { name: secondName.input.value, mode: mode.value, days: weekdays.filter(d => d.input.checked).map(d => d.key),
         from: fromTime.input.value, to: toTime.input.value, entity: where.input.value.trim() },
@@ -423,6 +466,7 @@ function build(c, found) {
         humidity: humidity.input.value, name: room.input.value, heatingControl: control.input.checked,
         vacuum: vacuum.input.value, battery: battery.input.value, maps: maps.input.value.split(","),
         mapSelect: mapSelect.input.value, dockMap: dock.input.value, devices: devices.read(),
+        schedule: heatingSchedule.input.value, care: care.read(),
       },
     };
     if (lat.input.value !== "") edit.latitude = Number(lat.input.value);
@@ -468,7 +512,7 @@ const about = document.getElementById("about"), stepName = document.getElementBy
 let read, current, entities, at = null; // at: the step showing, or null for all settings
 
 // Nothing set up yet, and the guide neither finished nor dismissed.
-const fresh = c => !c.setupDone && !c.place && c.latitude === undefined && c.location !== "auto" &&
+const fresh = c => !c.setupDone && !c.place && c.latitude === undefined && c.location !== "auto" && c.location !== "home" &&
   !c.homeAssistant.url && !c.cameras.length && !c.calendars.length && !c.unsplashSaved;
 const shownSteps = () => STEPS.filter(s => !s[3] || current.homeAssistant.url);
 
