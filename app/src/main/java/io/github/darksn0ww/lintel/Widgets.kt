@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -231,15 +232,17 @@ fun WeatherCard(w: Weather?, place: String, onClick: () -> Unit, modifier: Modif
             return@ButtonCard
         }
         Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f)) {
-                Txt(title, 15.sp, FontWeight.SemiBold, maxLines = 1, shadow = false)
-                Txt("${w.temp}°", 46.sp, FontWeight.Medium, letterSpacing = (-1).sp, lineHeight = 50.sp, shadow = false)
+            // The temperature is measured first and never wraps; on a narrow card the words beside it give way.
+            Column {
+                Txt(title, 15.sp, FontWeight.SemiBold, Modifier.widthIn(max = 160.dp), maxLines = 1, shadow = false)
+                Txt("${w.temp}°", 46.sp, FontWeight.Medium, letterSpacing = (-1).sp, lineHeight = 50.sp, maxLines = 1, shadow = false)
             }
-            Column(horizontalAlignment = Alignment.End) {
+            Spacer(Modifier.width(6.dp))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 WIcon(w.code, w.isDay, 22.dp)
                 Spacer(Modifier.height(4.dp))
                 Txt(weatherLabel(w.code), 13.sp, FontWeight.SemiBold, maxLines = 1, shadow = false)
-                Txt("H:${w.hi}° L:${w.lo}°", 13.sp, FontWeight.Medium, shadow = false)
+                Txt("H:${w.hi}° L:${w.lo}°", 13.sp, FontWeight.Medium, maxLines = 1, shadow = false)
             }
         }
         Spacer(Modifier.weight(1f))
