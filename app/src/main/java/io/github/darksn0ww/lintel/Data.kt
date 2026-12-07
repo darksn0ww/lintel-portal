@@ -2,6 +2,7 @@ package io.github.darksn0ww.lintel
 
 import android.content.Context
 import android.content.Intent
+import android.util.DisplayMetrics
 import android.media.tv.TvInputManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -461,10 +462,16 @@ object Apps {
             .filter { it.activityInfo.packageName != ctx.packageName }
             .map { ri ->
                 val ai = ri.activityInfo
+                // Read at the highest density the app has: loadBanner on the Portal's 160dpi screen
+                // shrinks a 320x180 banner to 160x90 first, so the tile showed it blurred.
+                fun sharpest(id: Int) = id.takeIf { it != 0 }?.let {
+                    runCatching { pm.getResourcesForApplication(ai.applicationInfo).getDrawableForDensity(it, DisplayMetrics.DENSITY_XXXHIGH, null) }.getOrNull()
+                }
                 val banner = runCatching {
-                    (ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm))?.toBitmap(320, 180)?.asImageBitmap()
+                    (sharpest(ai.banner.takeIf { it != 0 } ?: ai.applicationInfo.banner) ?: ai.loadBanner(pm) ?: ai.applicationInfo.loadBanner(pm))
+                        ?.toBitmap(320, 180)?.asImageBitmap()
                 }.getOrNull()
-                val icon = runCatching { ai.loadIcon(pm).toBitmap(144, 144).asImageBitmap() }.getOrNull()
+                val icon = runCatching { (sharpest(ai.iconResource) ?: ai.loadIcon(pm)).toBitmap(144, 144).asImageBitmap() }.getOrNull()
                 AppEntry(
                     ai.packageName, ai.loadLabel(pm).toString(), banner, icon,
                     Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
