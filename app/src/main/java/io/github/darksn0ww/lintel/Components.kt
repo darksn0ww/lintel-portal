@@ -63,7 +63,7 @@ fun Txt(
     weight: FontWeight = FontWeight.Normal,
     modifier: Modifier = Modifier,
     alpha: Float = 1f,
-    color: Color = Color.White,
+    color: Color = LocalInk.current,
     letterSpacing: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = TextUnit.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
@@ -112,4 +112,4 @@ fun weatherBrush(code: Int, isDay: Boolean): Brush {
 
 @Composable
 fun WIcon(code: Int, isDay: Boolean, size: Dp) =
-    Image(weatherIcon(code, isDay), null, Modifier.size(size), colorFilter = ColorFilter.tint(Color.White))
+    Image(weatherIcon(code, isDay), null, Modifier.size(size), colorFilter = ColorFilter.tint(LocalInk.current))

@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
@@ -67,13 +68,21 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun WidgetCard(modifier: Modifier, background: Brush? = null, content: @Composable ColumnScope.() -> Unit) {
-    Box(modifier.clip(CardShape)) {
+    val skin = widgetSkin()
+    val shape = skin?.shape ?: CardShape
+    Box((if (skin != null) modifier.packShadow(skin.shadow, skin.glow, shape) else modifier).clip(shape)) {
         Box(
             Modifier.matchParentSize()
-                .then(if (background != null) Modifier.background(background) else Modifier.background(Color(0xE61C1C1E))),
+                .then(
+                    if (skin != null) Modifier.background(skin.fill)
+                    else if (background != null) Modifier.background(background) else Modifier.background(Color(0xE61C1C1E)),
+                ),
         )
-        Box(Modifier.matchParentSize().border(1.dp, Color.White.copy(alpha = 0.10f), CardShape))
-        Column(Modifier.matchParentSize().padding(17.dp), content = content)
+        if (skin == null) Box(Modifier.matchParentSize().border(1.dp, Color.White.copy(alpha = 0.10f), CardShape))
+        else if (skin.ring != null) Box(Modifier.matchParentSize().border(skin.ringWidth, skin.ring, shape))
+        CompositionLocalProvider(LocalInk provides (skin?.ink ?: Color.White)) {
+            Column(Modifier.matchParentSize().padding(17.dp), content = content)
+        }
     }
 }
 
@@ -204,20 +213,25 @@ fun GlanceRow(
 @Composable
 fun ClockCard(now: LocalDateTime, modifier: Modifier, onClick: () -> Unit) {
     // Select the clock to start a screensaver.
+    val skin = widgetSkin()
     Surface(
         onClick = onClick,
-        modifier = modifier,
-        shape = ClickableSurfaceDefaults.shape(CardShape),
+        modifier = if (skin != null) modifier.packShadow(skin.shadow, skin.glow, skin.shape) else modifier,
+        shape = ClickableSurfaceDefaults.shape(skin?.shape ?: CardShape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color(0xE61C1C1E), focusedContainerColor = Color(0xFF3A3A3C),
+            containerColor = if (skin != null) Color.Transparent else Color(0xE61C1C1E),
+            focusedContainerColor = if (skin != null) Color.Transparent else Color(0xFF3A3A3C),
             contentColor = Color.White, focusedContentColor = Color.White,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)), shape = CardShape),
-            focusedBorder = Border(BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)), shape = CardShape),
+            border = if (skin == null) Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)), shape = CardShape)
+            else if (skin.ring != null) Border(BorderStroke(skin.ringWidth, skin.ring), shape = skin.shape) else Border.None,
+            focusedBorder = Border(BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)), shape = skin?.shape ?: CardShape),
         ),
     ) {
+    Box(Modifier.fillMaxSize().then(if (skin != null) Modifier.clip(skin.shape).background(skin.fill) else Modifier)) {
+    CompositionLocalProvider(LocalInk provides (skin?.ink ?: Color.White)) {
     if (!onFireTv) Image(
         Icons.Filled.Landscape, "Ambient screensaver",
         Modifier.align(Alignment.TopEnd).padding(16.dp).size(16.dp), colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.6f)),
@@ -229,6 +243,8 @@ fun ClockCard(now: LocalDateTime, modifier: Modifier, onClick: () -> Unit) {
     Row(verticalAlignment = Alignment.Bottom) {
         Txt(now.format(ClockDigits), 44.sp, FontWeight.SemiBold, letterSpacing = (-1.5).sp, lineHeight = 50.sp, maxLines = 1, shadow = false)
         if (twelveHour) Txt(amPm(now), 13.sp, FontWeight.SemiBold, Modifier.padding(start = 3.dp, bottom = 9.dp), alpha = 0.6f, shadow = false)
+    }
+    }
     }
     }
     }
@@ -281,23 +297,29 @@ fun WeatherCard(w: Weather?, place: String, onClick: () -> Unit, modifier: Modif
 fun ButtonCard(
     onClick: () -> Unit, modifier: Modifier, background: Brush? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
+    val skin = widgetSkin()
     Surface(
         onClick = onClick,
-        modifier = modifier,
-        shape = ClickableSurfaceDefaults.shape(CardShape),
+        modifier = if (skin != null) modifier.packShadow(skin.shadow, skin.glow, skin.shape) else modifier,
+        shape = ClickableSurfaceDefaults.shape(skin?.shape ?: CardShape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color(0xE61C1C1E), focusedContainerColor = Color(0xFF3A3A3C),
+            containerColor = if (skin != null) Color.Transparent else Color(0xE61C1C1E),
+            focusedContainerColor = if (skin != null) Color.Transparent else Color(0xFF3A3A3C),
             contentColor = Color.White, focusedContentColor = Color.White,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)), shape = CardShape),
-            focusedBorder = Border(BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)), shape = CardShape),
+            border = if (skin == null) Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)), shape = CardShape)
+            else if (skin.ring != null) Border(BorderStroke(skin.ringWidth, skin.ring), shape = skin.shape) else Border.None,
+            focusedBorder = Border(BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)), shape = skin?.shape ?: CardShape),
         ),
     ) {
         Box(Modifier.fillMaxSize()) {
-            if (background != null) Box(Modifier.matchParentSize().background(background))
-            Column(Modifier.fillMaxSize().padding(17.dp), content = content)
+            if (skin != null) Box(Modifier.matchParentSize().clip(skin.shape).background(skin.fill))
+            else if (background != null) Box(Modifier.matchParentSize().background(background))
+            CompositionLocalProvider(LocalInk provides (skin?.ink ?: Color.White)) {
+                Column(Modifier.fillMaxSize().padding(17.dp), content = content)
+            }
         }
     }
 }
