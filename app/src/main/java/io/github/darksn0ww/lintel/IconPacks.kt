@@ -55,7 +55,6 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Surface
 
 // Icon packs: a look for the app tiles (and, if asked, the widgets) that is applied at run time to
 // each app's own icon or banner. No app artwork is bundled; a pack only chooses shape, plate,
@@ -109,7 +108,7 @@ val ICON_PACKS = listOf(
         widgetFill = Color(0xFF2A2F38), widgetRadius = 12.dp),
     IconPack("apple", "Apple TV", null, 1f, 18.dp, shadow = Shadow.RAISED, gloss = true, focusScale = 1.12f,
         widgetFill = Color(0xFF343944), widgetRadius = 22.dp),
-    IconPack("glass", "Frosted glass", Color(0x1CFFFFFF), 0.62f, 20.dp, Color(0x3AFFFFFF), 1.dp,
+    IconPack("glass", "Frosted glass", Color(0x1CFFFFFF), 0.62f, 20.dp, Color(0x3AFFFFFF), 1.dp, shadow = Shadow.NONE, // a shadow shows through the clear fill as a dark inner box
         widgetFill = Color(0x26FFFFFF), widgetRadius = 22.dp, widgetRing = Color(0x3AFFFFFF)),
     IconPack("mono", "Mono", Color(0xFF1E222B), 0.56f, 40.dp, Color(0xFF3A4152), 2.dp, shadow = Shadow.NONE, art = Art.MONO,
         widgetFill = Color(0xFF1E222B), widgetRadius = 32.dp, widgetRing = Color(0xFF3A4152)),
@@ -238,7 +237,7 @@ fun PackedAppTile(
         else -> null
     }
     val tilt = if (pack.tilt) (if ((app.pkg.hashCode() and 1) == 0) -3f else 3f) else 0f
-    val ink = if (pack.plate != null && pack.plate.luminance() > 0.6f) Color(0xFF1C1C1C) else Color.White
+    val ink = if (pack.plate != null && pack.plate.alpha > 0.5f && pack.plate.luminance() > 0.6f) Color(0xFF1C1C1C) else Color.White
     Column(Modifier.width(w), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             onClick = onClick,
