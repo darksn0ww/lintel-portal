@@ -26,7 +26,7 @@ data class Schedule(val days: Set<DayOfWeek>, val from: LocalTime, val to: Local
     companion object {
         /** Null unless there is at least one day and a start that differs from the end. */
         fun from(j: JSONObject?): Schedule? {
-            val days = j?.optJSONArray("days").let { a -> a?.let { (0 until it.length()).map { i -> it.optString(i) } }.orEmpty() }.mapNotNull { d -> DayOfWeek.values().firstOrNull { it.name.take(3).equals(d.trim().take(3), true) } }.toSet()
+            val days = j?.optJSONArray("days")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty().mapNotNull { d -> DayOfWeek.values().firstOrNull { it.name.take(3).equals(d.trim().take(3), true) } }.toSet()
             val from = runCatching { LocalTime.parse(j?.optString("from")) }.getOrNull()
             val to = runCatching { LocalTime.parse(j?.optString("to")) }.getOrNull()
             return if (days.isEmpty() || from == null || to == null || from == to) null else Schedule(days, from, to)
