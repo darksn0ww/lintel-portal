@@ -31,6 +31,7 @@ TV version, which is the same design.
 
 - **Widgets:** clock, weather with a forecast, heating, a calendar from any number of iCal / webcal links, and
   an optional second [calendar](#second-calendar-tile) tile that shows always, on a schedule, and/or only while Home Assistant says you are at home (or wherever you choose)
+- **[Icon and theme packs](#icon-and-theme-packs):** eight ways to restyle the icons of the apps you already have
 - **Touch all the way:** every tile, button and card responds to a tap; a long press rearranges your
   favourites with arrows and a remove button; screens have a Back bar; no remote-style focus rings
 - **Favourites and All apps:** a row of your favourite apps (media apps, say) and an **All apps** button at
@@ -175,6 +176,18 @@ On the Portal, choose **Settings from phone** in All apps and scan the code with
 short web page that changes the same settings as `config.json`, with an optional PIN. The page is **not
 encrypted** on your network (see [Security](#security)).
 
+## Icon and theme packs
+
+Pick a pack under **Settings from phone > Layout** and Lintel restyles the
+icons of the apps you already have installed.
+
+The packs: **Google TV**, **Apple TV**, **Frosted glass**, **Mono**, **Neon outline**, **Sticker**, **Soft clay** and **Duotone**. Neon outline has an accent colour and Duotone has two colours, which you choose.
+
+- **Any app works.** A pack restyles each app's own icon, so apps nobody has drawn an icon for fit in too.
+- **Widgets too:** you can have the clock, weather and calendar follow the pack's style.
+- **Small and light on purpose.** Lintel doesn't ship an icon library. It restyles the icons already on the
+  device, so the app stays small and keeps its resource use down.
+
 ## Second calendar tile
 
 A second calendar, shown as its own card in the top row (and in the screensaver's "Up next"). Choose which
@@ -290,6 +303,13 @@ Nothing is sent by itself. The report has the device model and Android version, 
 of each thing is set up, whether each connection last worked, why Android recently closed Lintel, where it last
 crashed, and a short log of changes. It leaves out names, addresses, links, keys and tokens, but read it before
 posting: issues are public.
+
+## Tried and tested
+
+Yes, you could ask your own AI agent to build something like this, and you are welcome to. Lintel was built
+with one (Claude) alongside its author. What you get here instead is the slow part: it has been through many
+rounds of testing on a real Portal, bug fixes, automated tests and repeated code reviews, and the code is all
+here to read. It has had **no independent human security audit** (see [Security](#security)).
 
 ## Security
 
