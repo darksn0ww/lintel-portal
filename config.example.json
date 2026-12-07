@@ -9,7 +9,7 @@
   "unsplashMix": false,
   "wallpaper": "",
   "calendars": ["webcal://example.com/your-calendar.ics"],
-  "alternateCalendar": {"name": "Other", "calendars": ["webcal://example.com/other-calendar.ics"], "entity": "person.you"},
+  "alternateCalendar": {"name": "Other", "calendars": ["webcal://example.com/other-calendar.ics"], "mode": "schedule", "schedule": {"days": ["mon", "tue", "wed", "thu", "fri"], "from": "09:00", "to": "17:00"}, "entity": "person.you"},
   "cameras": [{"name": "Front", "url": "rtsp://CAMERA_IP:554/stream", "hd": "", "entity": ""}, {"name": "Garden", "entity": "camera.garden"}],
   "snapshotSeconds": 15,
   "favourites": ["com.plexapp.android", "com.spotify.tv.android"],

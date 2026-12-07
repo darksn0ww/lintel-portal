@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.json.JSONObject
 import org.junit.Test
+import java.time.LocalDateTime
 import java.time.ZonedDateTime
 
 class AlternateCalendarTest {
@@ -78,5 +79,78 @@ class AlternateCalendarTest {
     @Test fun newKeyWinsOverTheOldOne() {
         val c = Config.parse(JSONObject("""{"alternateCalendar":{"calendars":["new"],"entity":"person.me"},"workCalendar":{"calendars":["old"],"entity":"person.me"}}"""))
         assertEquals(listOf("new"), c.alternate?.calendars)
+    }
+
+    private fun schedule(json: String) = Schedule.from(JSONObject(json))!!
+    // 2026-03-02 is a Monday.
+    private fun at(day: Int, time: String) = LocalDateTime.parse("2026-03-0${day}T$time")
+
+    @Test fun aScheduleIsDaysAndHours() {
+        val s = schedule("""{"days":["mon","wed"],"from":"09:00","to":"17:30"}""")
+        assertTrue(s.active(at(2, "09:00")))
+        assertTrue(s.active(at(2, "17:29")))
+        assertFalse("until, not including", s.active(at(2, "17:30")))
+        assertFalse("before", s.active(at(2, "08:59")))
+        assertFalse("another day", s.active(at(3, "12:00")))
+        assertTrue(s.active(at(4, "12:00")))
+    }
+
+    @Test fun hoursPastMidnightBelongToTheDayTheyStarted() {
+        val s = schedule("""{"days":["fri"],"from":"22:00","to":"02:00"}""")
+        assertTrue(s.active(at(6, "23:00"))) // Friday
+        assertTrue("Saturday small hours", s.active(at(7, "01:59")))
+        assertFalse(s.active(at(7, "02:00")))
+        assertFalse("Friday small hours are Thursday's", s.active(at(6, "01:00")))
+    }
+
+    @Test fun aScheduleNeedsDaysAndDifferentTimes() {
+        assertEquals(null, Schedule.from(JSONObject("""{"days":[],"from":"09:00","to":"17:00"}""")))
+        assertEquals(null, Schedule.from(JSONObject("""{"days":["mon"],"from":"09:00","to":"09:00"}""")))
+        assertEquals(null, Schedule.from(JSONObject("""{"days":["mon"],"from":"9am","to":"17:00"}""")))
+        assertEquals(null, Schedule.from(null))
+    }
+
+    @Test fun theTileIsOffAlwaysOnOrOnASchedule() {
+        val sched = """"schedule":{"days":["mon"],"from":"09:00","to":"17:00"}"""
+        fun alt(body: String) = alternateFrom(JSONObject("""{"calendars":["a"],$body}"""))
+        assertEquals(null, alt(""""mode":"off","entity":"person.me""""))
+        assertEquals(AlternateCalendar("Other", listOf("a")), alt(""""mode":"always""""))
+        assertEquals("person.me", alt(""""mode":"always","entity":"person.me"""")?.entity)
+        assertEquals(null, alt(""""mode":"schedule""""))
+        assertEquals(null, alt(""""mode":"schedule","schedule":{"days":[],"from":"09:00","to":"17:00"}"""))
+        val both = alt(""""mode":"schedule","entity":"person.me",$sched""")
+        assertEquals("person.me", both?.entity)
+        assertEquals(setOf(java.time.DayOfWeek.MONDAY), both?.schedule?.days)
+        assertEquals("schedule alone", "", alt(""""mode":"schedule",$sched""")?.entity)
+        assertEquals("a schedule alone implies the mode", true, alt(sched) != null)
+        assertEquals("before modes, a location was needed", null, alt(""""name":"x""""))
+    }
+
+    @Test fun thePhoneSavesTheSecondTileAndMovesCalendars() {
+        val current = JSONObject("""{"calendars":["https://a.example/1","https://a.example/2"],"workCalendar":{"name":"Work","calendars":["webcal://w.example/x"],"entity":"person.me"}}""")
+        val edit = JSONObject("""{
+          "calendars":[{"from":0,"source":"main","tile":"main"},{"from":1,"source":"main","tile":"second"},{"from":0,"source":"second","tile":"second"},{"url":"https://new.example/n","tile":"second"}],
+          "secondCalendar":{"name":"Rota","mode":"schedule","days":["tue","thu"],"from":"08:00","to":"16:00","entity":"person.me"}}""")
+        val out = applyEdit(current, edit)
+        assertFalse(out.has("workCalendar"))
+        assertEquals(listOf("https://a.example/1"), List(out.getJSONArray("calendars").length()) { out.getJSONArray("calendars").getString(it) })
+        val alt = Config.parse(out).alternate!!
+        assertEquals(listOf("https://a.example/2", "webcal://w.example/x", "https://new.example/n"), alt.calendars)
+        assertEquals("Rota", alt.name)
+        assertEquals("person.me", alt.entity)
+        assertEquals(setOf(java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.THURSDAY), alt.schedule?.days)
+        assertEquals("alt links are not sent to the page", "w.example", forPage(current).getJSONObject("secondCalendar").getJSONArray("calendars").getJSONObject(0).getString("host"))
+    }
+
+    @Test fun aScheduleIsRequiredWhenChosen() {
+        val edit = JSONObject("""{"calendars":[{"url":"https://x.example/c","tile":"second"}],"secondCalendar":{"name":"x","mode":"schedule","days":[],"from":"09:00","to":"17:00"}}""")
+        val e = runCatching { applyEdit(JSONObject(), edit) }.exceptionOrNull()
+        assertTrue(e is Refused)
+        // Always on and off need none.
+        for (mode in listOf("always", "off")) {
+            val ok = applyEdit(JSONObject(), JSONObject(edit.toString().replace("schedule", mode)))
+            assertEquals(mode, ok.getJSONObject("alternateCalendar").getString("mode"))
+            assertFalse(ok.getJSONObject("alternateCalendar").has("schedule"))
+        }
     }
 }

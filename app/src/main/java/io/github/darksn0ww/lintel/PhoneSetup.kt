@@ -39,6 +39,15 @@ fun forPage(config: JSONObject): JSONObject {
     out.put("unsplashSaved", config.optString("unsplashKey").isNotBlank())
     out.put("unsplashQueries", JSONArray(config.texts("unsplashQueries")))
     out.put("calendars", JSONArray(config.texts("calendars").mapIndexed { i, link -> JSONObject().put("from", i).put("host", hostOf(link)) }))
+    val second = secondOf(config)
+    out.put(
+        "secondCalendar",
+        JSONObject().put("name", second.optString("name", "Other")).put("mode", modeOf(second)).put("entity", second.optString("entity"))
+            .put("days", Schedule.from(second.optJSONObject("schedule"))?.toJson()?.getJSONArray("days") ?: JSONArray(listOf("mon", "tue", "wed", "thu", "fri")))
+            .put("from", second.optJSONObject("schedule")?.optString("from")?.ifBlank { null } ?: "09:00")
+            .put("to", second.optJSONObject("schedule")?.optString("to")?.ifBlank { null } ?: "17:00")
+            .put("calendars", JSONArray(second.texts("calendars").mapIndexed { i, link -> JSONObject().put("from", i).put("host", hostOf(link)) })),
+    )
     out.put(
         "cameras",
         JSONArray(config.objects("cameras").mapIndexed { i, c ->
@@ -66,6 +75,12 @@ fun forPage(config: JSONObject): JSONObject {
     return out
 }
 
+/** The second calendar's saved settings; "workCalendar" is what it was called before. */
+private fun secondOf(config: JSONObject): JSONObject = config.optJSONObject("alternateCalendar") ?: config.optJSONObject("workCalendar") ?: JSONObject()
+
+/** "off", "always" or "schedule". Settings from before there were modes, with no schedule, are "always". */
+private fun modeOf(second: JSONObject): String = second.optString("mode").ifEmpty { if (second.has("schedule")) "schedule" else "always" }
+
 class Refused(message: String) : Exception(message)
 
 private fun link(value: String, vararg schemes: String): String {
@@ -90,11 +105,41 @@ fun applyEdit(current: JSONObject, edit: JSONObject): JSONObject {
     }
 
     if (edit.has("calendars")) {
-        val old = current.texts("calendars")
-        out.put("calendars", JSONArray(edit.objects("calendars").mapNotNull { c ->
+        // Each row is on the main tile or the second one, whichever list its saved link came from.
+        val mainOld = current.texts("calendars")
+        val secondOld = secondOf(current).texts("calendars")
+        val rows = edit.objects("calendars").mapNotNull { c ->
             val typed = c.optString("url").trim()
-            if (typed.isNotEmpty()) link(typed, "https", "http", "webcal") else old.getOrNull(c.optInt("from", -1))
-        }))
+            val kept = (if (c.optString("source") == "second") secondOld else mainOld).getOrNull(c.optInt("from", -1))
+            val link = if (typed.isNotEmpty()) link(typed, "https", "http", "webcal") else kept
+            link?.let { it to (c.optString("tile") == "second") }
+        }
+        out.put("calendars", JSONArray(rows.filter { !it.second }.map { it.first }))
+        val second = JSONObject(secondOf(current).toString())
+        edit.optJSONObject("secondCalendar")?.let { s ->
+            second.put("name", s.optString("name").trim().take(30).ifEmpty { "Other" })
+            val mode = s.optString("mode")
+            if (mode !in listOf("off", "always", "schedule")) throw Refused("Choose whether the second calendar is off, always on or on a schedule")
+            second.put("mode", mode)
+            val schedule = JSONObject().put("days", s.optJSONArray("days") ?: JSONArray()).put("from", s.optString("from")).put("to", s.optString("to"))
+            if (mode == "schedule") {
+                Schedule.from(schedule)?.let { second.put("schedule", it.toJson()) }
+                    ?: throw Refused("The second calendar needs at least one day and different start and end times")
+            } else {
+                second.remove("schedule")
+            }
+            val entity = s.optString("entity").trim()
+            if (entity.isEmpty()) second.remove("entity") else {
+                // Only a changed one: an old saved value mustn't stop everything else being saved.
+                if (entity != second.optString("entity") && !entity.matches(Regex("[a-z_]+\\.[a-z0-9_]+"))) {
+                    throw Refused("A Home Assistant person or switch looks like person.you")
+                }
+                second.put("entity", entity)
+            }
+        }
+        second.put("calendars", JSONArray(rows.filter { it.second }.map { it.first }))
+        out.remove("workCalendar")
+        if (second.optJSONArray("calendars")!!.length() == 0) out.remove("alternateCalendar") else out.put("alternateCalendar", second)
     }
 
     if (edit.has("cameras")) {

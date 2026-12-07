@@ -248,11 +248,27 @@ function build(c, found) {
     ...photos.map(p => p.node), own.node, ...explained(mix,
       "Normally each batch of 30 photos comes from one category. This mixes up to five of your ticked categories in each batch, using that many Unsplash calls instead of one."));
 
-  const calendars = list(c.calendars, item => {
+  // Each calendar is on the main calendar tile or on a second one, which has its own timing.
+  const sc = c.secondCalendar || { calendars: [] };
+  const calendars = list([...c.calendars.map(x => ({ ...x, source: "main", tile: "main" })),
+      ...sc.calendars.map(x => ({ ...x, source: "second", tile: "second" }))], item => {
     const url = field(item.host ? "Calendar on " + item.host : "Calendar link (webcal or https)", "", { type: "url", placeholder: item.host ? "Saved. Leave blank to keep it" : "" });
-    return { nodes: [url.node], read: () => ({ from: item.from ?? -1, url: url.input.value }) };
+    const tile = el("select", {}, el("option", { value: "main", textContent: "Main calendar tile" }), el("option", { value: "second", textContent: "Second calendar tile" }));
+    tile.value = item.tile || "main";
+    return { nodes: [url.node, el("label", { textContent: "Shown on" }), tile],
+      read: () => ({ from: item.from ?? -1, source: item.source || "main", url: url.input.value, tile: tile.value }) };
   }, "Add a calendar");
-  section("Calendars", ...calendars.nodes);
+  const secondName = field("Second tile's name", sc.name ?? "Other");
+  const mode = el("select", {}, ...[["off", "Off"], ["always", "Always on"], ["schedule", "On a schedule"]].map(([v, t]) => el("option", { value: v, textContent: t })));
+  mode.value = sc.mode || "always";
+  const weekdays = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]]
+    .map(([key, name]) => ({ key, ...check(name, (sc.days || ["mon", "tue", "wed", "thu", "fri"]).includes(key)) }));
+  const fromTime = field("From", sc.from || "09:00", { type: "time" }), toTime = field("Until", sc.to || "17:00", { type: "time" });
+  const where = entity("Only while this Home Assistant person or switch is home (optional)", sc.entity);
+  section("Calendars", ...calendars.nodes, el("h3", { textContent: "Second calendar tile" }),
+    el("p", { className: "hint", textContent: "Calendars set to the second tile appear on a tile of their own, not in the main calendar. Choose when it shows. With a schedule, pick the days and hours; with a person or switch as well, it shows only during the schedule and while they are home. Hours that end earlier than they start run past midnight." }),
+    secondName.node, el("label", { textContent: "Show the second tile" }), mode,
+    el("label", { textContent: "Days (for a schedule)" }), ...weekdays.map(d => d.node), fromTime.node, toTime.node, where.node);
 
   // Two ways to add a camera: pick one Home Assistant has, or give its own RTSP link.
   const haCameras = found.filter(e => e.id.startsWith("camera."));
@@ -324,7 +340,7 @@ function build(c, found) {
     ...alerts.nodes);
 
   const widgets = order(["clock", "weather", "heating", "calendar"], c.layout.widgets,
-    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Alternate calendar", calendar: "Calendar" });
+    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar", calendar: "Calendar" });
   const rows = order(["favourites", "playing", "recent", "cameras", "inputs", "apps"], c.layout.rows,
     { favourites: "Favourites", playing: "Now playing", recent: "Continue watching", cameras: "Cameras", inputs: "Inputs", apps: "Apps" });
   const playingStyle = el("select", {},
@@ -343,7 +359,7 @@ function build(c, found) {
   const homeList = order(["widgets", "favourites", "playing", "recent", "cameras", "inputs"], g.home,
     { recent: "Continue watching", favourites: "Your favourites", playing: "Now playing, as a row", widgets: "Widgets", cameras: "Camera previews", inputs: "Inputs" });
   const homeWidgets = order(["clock", "weather", "heating", "calendar"], g.widgets,
-    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Alternate calendar", calendar: "Calendar" });
+    { clock: "Clock", weather: "Weather", heating: "Heating", alternate: "Second calendar", calendar: "Calendar" });
   const appsPage = order(["favourites", "all", "inputs"], g.apps, { favourites: "Your favourites again", all: "Other apps", inputs: "Inputs" });
   const smartPage = order(["heating", "vacuum", "lights", "cameras"], g.smart,
     { heating: "Heating", vacuum: "Vacuum", lights: "Lights and plugs", cameras: "Cameras" });
@@ -383,7 +399,10 @@ function build(c, found) {
       unsplashQueries: [...photos.filter(p => p.input.checked).map(p => p.q), ...own.input.value.split(",")],
       theme: look.value, twelveHourClock: twelve.input.checked, nowPlaying: playingStyle.value, webArtwork: artwork.input.checked,
       updateCheck: updates.input.checked, autoUpdate: install.input.checked, musicScreen: musicScreen.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
-      calendars: calendars.read(), cameras: cameras.read(), alerts: alerts.read(),
+      calendars: calendars.read(),
+      secondCalendar: { name: secondName.input.value, mode: mode.value, days: weekdays.filter(d => d.input.checked).map(d => d.key),
+        from: fromTime.input.value, to: toTime.input.value, entity: where.input.value.trim() },
+      cameras: cameras.read(), alerts: alerts.read(),
       layout: { widgets: widgets.read(), rows: rows.read() },
       googleLayout: { home: homeList.read(), widgets: homeWidgets.read(), apps: appsPage.read(), smart: smartPage.read() },
       homeAssistant: {

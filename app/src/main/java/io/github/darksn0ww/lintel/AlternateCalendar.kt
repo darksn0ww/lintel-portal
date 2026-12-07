@@ -1,6 +1,60 @@
 package io.github.darksn0ww.lintel
 
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.DayOfWeek
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZonedDateTime
+
+/**
+ * When the second calendar's tile may show: on the [days] listed, from [from] until [to] (which, if earlier
+ * than [from], is after midnight, still counting as the day it started).
+ */
+data class Schedule(val days: Set<DayOfWeek>, val from: LocalTime, val to: LocalTime) {
+    fun active(now: LocalDateTime): Boolean {
+        val t = now.toLocalTime()
+        return when {
+            from < to -> now.dayOfWeek in days && t >= from && t < to
+            else -> (now.dayOfWeek in days && t >= from) || (now.dayOfWeek.minus(1) in days && t < to)
+        }
+    }
+
+    fun toJson(): JSONObject = JSONObject().put("days", JSONArray(days.sorted().map { it.name.take(3).lowercase() }))
+        .put("from", from.toString()).put("to", to.toString())
+
+    companion object {
+        /** Null unless there is at least one day and a start that differs from the end. */
+        fun from(j: JSONObject?): Schedule? {
+            val days = j?.optJSONArray("days").let { a -> a?.let { (0 until it.length()).map { i -> it.optString(i) } }.orEmpty() }.mapNotNull { d -> DayOfWeek.values().firstOrNull { it.name.take(3).equals(d.trim().take(3), true) } }.toSet()
+            val from = runCatching { LocalTime.parse(j?.optString("from")) }.getOrNull()
+            val to = runCatching { LocalTime.parse(j?.optString("to")) }.getOrNull()
+            return if (days.isEmpty() || from == null || to == null || from == to) null else Schedule(days, from, to)
+        }
+    }
+}
+
+/**
+ * The second calendar's tile. It shows [schedule] allowing (null: always) and, if [entity] (a person, or a
+ * switch) is given, only while that says you are at home, or wherever it tracks.
+ */
+data class AlternateCalendar(val name: String, val calendars: List<String>, val entity: String = "", val schedule: Schedule? = null)
+
+/**
+ * The tile from its settings, or null when it is off or can't show: no calendars, a schedule with no days
+ * or hours, or (as before there was a schedule) no location entity.
+ */
+fun alternateFrom(w: JSONObject): AlternateCalendar? {
+    val mode = w.optString("mode")
+    if (mode == "off") return null
+    val calendars = w.optJSONArray("calendars")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+    val entity = w.optString("entity")
+    val scheduled = mode == "schedule" || (mode.isEmpty() && w.has("schedule"))
+    val schedule = if (scheduled) Schedule.from(w.optJSONObject("schedule")) ?: return null else null
+    // "Always" with nothing to go by is a mistake in a file written before modes; with a mode chosen it is fine.
+    if (mode.isEmpty() && schedule == null && entity.isBlank()) return null
+    return AlternateCalendar(w.optString("name").ifBlank { "Other" }, calendars, entity, schedule).takeIf { calendars.isNotEmpty() }
+}
 
 /**
  * Whether the alternate calendar may show, from readings of its Home Assistant entity. Only "home" (a
