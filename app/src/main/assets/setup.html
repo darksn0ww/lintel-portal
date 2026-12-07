@@ -307,7 +307,8 @@ function build(c, found, apps) {
   const scheduleBits = [el("label", { textContent: "Days (for a schedule)" }), ...weekdays.map(d => d.node), fromTime.node, toTime.node];
   const showBits = () => scheduleBits.forEach(n => { n.hidden = mode.value !== "schedule"; });
   mode.onchange = showBits; showBits();
-  section("Calendars", ...calendars.nodes, el("h3", { textContent: "Second calendar tile" }),
+  const refreshOnWake = check("Read the calendars again when the screen wakes", c.calendarRefreshOnWake ?? true);
+  section("Calendars", ...calendars.nodes, refreshOnWake.node, el("h3", { textContent: "Second calendar tile" }),
     el("p", { className: "hint", textContent: "Calendars set to the second tile appear on a tile of their own, not in the main calendar. Choose when it shows. With a schedule, pick the days and hours; with a person or switch as well, it shows only during the schedule and while they are home. Hours that end earlier than they start run past midnight." }),
     secondName.node, el("label", { textContent: "Show the second tile" }), mode,
     ...scheduleBits, where.node, whereHow);
@@ -488,7 +489,7 @@ function build(c, found, apps) {
       unsplashMix: mix.input.checked,
       unsplashQueries: [...photos.filter(p => p.input.checked).map(p => p.q), ...own.input.value.split(",")],
       theme: look.value, twelveHourClock: twelve.input.checked, nowPlaying: playingStyle.value, webArtwork: artwork.input.checked,
-      updateCheck: updates.input.checked, autoUpdate: install.input.checked, dimmedScreen: dimmed.input.checked, musicScreen: musicScreen.input.checked, musicMinutes: Math.max(1, Number(musicMinutes.input.value) || 2), ambientScreen: ambient.input.checked, ambientMinutes: Number(ambientMinutes.input.value) || 5, allAppsButton: allApps.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
+      updateCheck: updates.input.checked, calendarRefreshOnWake: refreshOnWake.input.checked, autoUpdate: install.input.checked, dimmedScreen: dimmed.input.checked, musicScreen: musicScreen.input.checked, musicMinutes: Math.max(1, Number(musicMinutes.input.value) || 2), ambientScreen: ambient.input.checked, ambientMinutes: Number(ambientMinutes.input.value) || 5, allAppsButton: allApps.input.checked, musicScreenStatus: status.filter(s => s.box.input.checked).map(s => s.key),
       favourites: favs.read(), hidden: hidden.input.value.split(","), snapshotSeconds: Math.max(5, Number(snapshots.input.value) || 15), tado: tadoOn.input.checked, tadoZone: tadoZone.input.value,
       nest: { projectId: nestProject.input.value, clientId: nestClient.input.value, clientSecret: nestSecret.input.value, refreshToken: nestRefresh.input.value, room: nestRoom.input.value },
       calendars: calendars.read(),

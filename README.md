@@ -244,6 +244,7 @@ API key and private links. If a new file can't be read, the Portal keeps the old
 | `allAppsButton` | `true` puts an **All apps** arrow at the end of the favourites row (Portal setup writes this for you) |
 | `dimmedScreen` | Master switch for the screensaver (on unless `false`) |
 | `musicScreen`, `musicMinutes` | Start the screensaver while music plays, after this many minutes without a touch (default 2) |
+| `calendarRefreshOnWake` | `false` stops the calendars being read again when the screen wakes or the home screen comes back (on by default). They are still read every 15 minutes, and not again within 2 minutes of the last time |
 | `ambientScreen`, `ambientMinutes` | Also start it as a [screensaver](#features), music or no music, after this many minutes (1 to 120, default 5) |
 | `location` | `"auto"` finds the weather location from your internet connection; `"home"` takes it from Home Assistant's home location (exact, needs the `homeAssistant` settings; a typed town and coordinates are the fallback) |
 | `alternateCalendar` | A second calendar tile, always on, on a schedule and/or by your Home Assistant location: see [below](#second-calendar-tile). Old `workCalendar` settings still work |

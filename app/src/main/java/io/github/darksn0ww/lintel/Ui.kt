@@ -134,6 +134,9 @@ private class MinimalScroll(private val margin: Float) : BringIntoViewSpec {
 
 // ---------- Screen ----------
 
+/** The soonest the calendars are read again because the screen woke. */
+private const val WAKE_REFRESH_GAP = 2 * 60_000L
+
 @Composable
 fun Dashboard(homePresses: StateFlow<Int>) {
     val ctx = LocalContext.current
@@ -185,7 +188,11 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         }
     }
 
-    val events by produceState(emptyList<CalEvent>(), config.loaded, config.calendars) {
+    // Back on the home screen, or the screen waking: the calendars are read again then, not up to a quarter of an
+    // hour later. Not if they were read in the last two minutes, so waking it again and again doesn't hammer the feeds.
+    val calendarWake = remember { Channel<Unit>(Channel.CONFLATED) }
+    LaunchedEffect(resumeTick) { calendarWake.trySend(Unit) }
+    val events by produceState(emptyList<CalEvent>(), config.loaded, config.calendars, config.calendarRefreshOnWake) {
         if (!config.loaded) return@produceState
         val last = mutableMapOf<String, List<CalEvent>>()
         while (true) {
@@ -196,7 +203,13 @@ fun Dashboard(homePresses: StateFlow<Int>) {
             }
             value = result.events
             // Try again soon after a failure, for instance at boot before the network is up.
-            delay(60_000L * if (result.failed == 0) 15 else if (result.events.isEmpty()) 1 else 5)
+            val fetchedAt = SystemClock.elapsedRealtime()
+            val wait = 60_000L * if (result.failed == 0) 15 else if (result.events.isEmpty()) 1 else 5
+            while (true) {
+                val left = fetchedAt + wait - SystemClock.elapsedRealtime()
+                if (left <= 0 || withTimeoutOrNull(left) { calendarWake.receive() } == null) break
+                if (config.calendarRefreshOnWake && SystemClock.elapsedRealtime() - fetchedAt >= WAKE_REFRESH_GAP) break
+            }
         }
     }
 
@@ -206,7 +219,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
     // the screen waking), not up to a minute later.
     val presenceCheck = remember { Channel<Unit>(Channel.CONFLATED) }
     LaunchedEffect(resumeTick) { presenceCheck.trySend(Unit) }
-    val altEvents by produceState<List<CalEvent>?>(null, config.loaded, config.alternate, config.homeAssistant) {
+    val altEvents by produceState<List<CalEvent>?>(null, config.loaded, config.alternate, config.homeAssistant, config.calendarRefreshOnWake) {
         // Nothing from before (another entity, say) is kept while this starts again.
         value = null
         val alt = config.alternate
@@ -217,6 +230,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
         val last = mutableMapOf<String, List<CalEvent>>()
         val presence = Presence()
         var fetched = 0L
+        var woke = false // the screen has just woken, or the home screen come back
         fun forget() {
             value = null
             last.clear()
@@ -235,7 +249,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                 val now = SystemClock.elapsedRealtime()
                 if (!open()) {
                     forget()
-                } else if (value == null || now - fetched >= 15 * 60_000L) {
+                } else if (value == null || now - fetched >= 15 * 60_000L || (woke && config.calendarRefreshOnWake && now - fetched >= WAKE_REFRESH_GAP)) {
                     val result = withContext(Dispatchers.IO) {
                         val today = ZonedDateTime.now().let { it.toLocalDate().atStartOfDay(it.zone) }
                         Calendars.fetchAll(alt.calendars, today, today.plusDays(31), last, label = "Alternate calendar")
@@ -247,7 +261,7 @@ fun Dashboard(homePresses: StateFlow<Int>) {
                     } else forget()
                 }
             }
-            withTimeoutOrNull(60_000L) { presenceCheck.receive() }
+            woke = withTimeoutOrNull(60_000L) { presenceCheck.receive() } != null
         }
     }
 
