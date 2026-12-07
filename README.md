@@ -178,12 +178,15 @@ encrypted** on your network (see [Security](#security)).
 
 ## Icon and theme packs
 
-Pick a pack under **Settings from phone > Layout** and Lintel restyles the icons of the apps you already have installed:
-**Google TV**, **Apple TV**, **Frosted glass**, **Mono**, **Neon outline**, **Sticker**, **Soft clay** or **Duotone**.
+Pick a pack under **Settings from phone > Home screen > Icon pack** (the setup guide has a step for it too) and
+Lintel restyles the icons of the apps you already have installed: **Google TV**, **Apple TV**, **Frosted glass**,
+**Mono**, **Neon outline**, **Sticker**, **Soft clay** or **Duotone**. With none picked, apps look as they do now.
 
-- **Any app works,** because each pack restyles the app's own icon.
-- **Widgets can match:** the clock, weather and calendar can follow the pack. Neon outline has an accent colour and
-  Duotone has two colours, which you choose.
+- **Any app works,** because a pack only restyles each app's own icon or banner. The Apple TV look gets wide
+  tiles and the Google TV look gets round ones.
+- **Widgets can match:** the clock, weather, heating, calendar and Now playing can follow the pack (on by default).
+- **Your colours:** Neon outline takes one accent colour (blank keeps each app's own colour) and Duotone takes two,
+  with presets (Sunset, Ocean, Ember, Forest, Slate) on the phone page.
 - **Small by design:** Lintel doesn't ship an icon library. It restyles the icons already on the device, which keeps
   the app small and its resource use down.
 
@@ -257,6 +260,10 @@ API key and private links. If a new file can't be read, the Portal keeps the old
 | `dimmedScreen` | Master switch for the screensaver (on unless `false`) |
 | `musicScreen`, `musicMinutes` | Start the screensaver while music plays, after this many minutes without a touch (default 2) |
 | `calendarRefreshOnWake` | `false` stops the calendars being read again when the screen wakes or the home screen comes back (on by default). They are still read every 15 minutes, and not again within 2 minutes of the last time |
+| `iconPack` | The [icon pack](#icon-and-theme-packs): `google`, `apple`, `glass`, `mono`, `neon`, `sticker`, `clay` or `duo`. Blank (the default) leaves the apps' own icons |
+| `themeWidgets` | `false` stops the widgets following the icon pack (on by default) |
+| `neonAccent` | The Neon outline colour as `"#RRGGBB"`; blank keeps each app's own colour |
+| `duotone` | The two Duotone colours, as `["#RRGGBB", "#RRGGBB"]` |
 | `ambientScreen`, `ambientMinutes` | Also start it as a [screensaver](#features), music or no music, after this many minutes (1 to 120, default 5) |
 | `location` | `"auto"` finds the weather location from your internet connection; `"home"` takes it from Home Assistant's home location (exact, needs the `homeAssistant` settings; a typed town and coordinates are the fallback) |
 | `alternateCalendar` | A second calendar tile, always on, on a schedule and/or by your Home Assistant location: see [below](#second-calendar-tile). Old `workCalendar` settings still work |

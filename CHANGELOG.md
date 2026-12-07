@@ -14,13 +14,13 @@ a second calendar tile, one screensaver and exact weather from your Home Assista
 
 ### Icon and theme packs
 
-Make every app on your home screen look like it belongs. Pick a pack under **Settings from phone > Layout** and
-Lintel restyles the icons of the apps you already have installed, in one go.
+Make every app on your home screen look like it belongs. Pick a pack under **Settings from phone > Home screen > Icon pack** (the
+setup guide has a step for it too) and Lintel restyles the icons of the apps you already have installed.
 
 - **Eight packs:** Google TV, Apple TV, Frosted glass, Mono, Neon outline, Sticker, Soft clay and Duotone.
-- **Any app works.** The packs restyle each app's own icon, so an app nobody has drawn an icon for still fits in.
-- **Theme the widgets too,** if you like, so the clock, weather and calendar match the pack.
-- **Colours you choose:** Neon outline has an accent colour, and Duotone has its two colours.
+- **Any app works.** A pack restyles each app's own icon or banner (wide tiles in the Apple TV look, round in the Google TV look), so an app nobody has drawn an icon for still fits in. With no pack picked, nothing changes.
+- **Theme the widgets too,** on by default, so the clock, weather, heating, calendar and Now playing match the pack.
+- **Colours you choose:** Neon outline has an accent colour, and Duotone has its two colours, with presets on the phone page.
 - **Small and light on purpose.** Lintel doesn't ship an icon library. It restyles the icons that are already on
   the device, so the app stays small and keeps its resource use down.
 
