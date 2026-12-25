@@ -144,30 +144,32 @@ class HeatingTest {
         val posts = java.util.concurrent.CopyOnWriteArrayList<String>()
         val url = "http://127.0.0.1:${server.localPort}"
 
-        init {
-            thread(isDaemon = true) {
-                runCatching {
-                    while (true) server.accept().use { s ->
-                        val input = s.getInputStream().bufferedReader()
-                        val (method, path) = input.readLine().split(" ")
-                        if (method == "POST") posts += path
-                        var auth = ""
-                        while (true) {
-                            val line = input.readLine()
-                            if (line.isNullOrEmpty()) break
-                            if (line.startsWith("Authorization:")) auth = line.substringAfter(": ")
-                        }
-                        val (code, body) = if (auth != "Bearer good") 401 to ""
-                        else routes[path.removePrefix("/api/states/")] ?: (404 to "")
-                        s.getOutputStream().write(
-                            "HTTP/1.1 $code X\r\nContent-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n$body".toByteArray(),
-                        )
+        private val serving = thread(isDaemon = true) {
+            runCatching {
+                while (true) server.accept().use { s ->
+                    val input = s.getInputStream().bufferedReader()
+                    val (method, path) = input.readLine().split(" ")
+                    if (method == "POST") posts += path
+                    var auth = ""
+                    while (true) {
+                        val line = input.readLine()
+                        if (line.isNullOrEmpty()) break
+                        if (line.startsWith("Authorization:")) auth = line.substringAfter(": ")
                     }
+                    val (code, body) = if (auth != "Bearer good") 401 to ""
+                    else routes[path.removePrefix("/api/states/")] ?: (404 to "")
+                    s.getOutputStream().write(
+                        "HTTP/1.1 $code X\r\nContent-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n$body".toByteArray(),
+                    )
                 }
             }
         }
 
-        override fun close() = server.close()
+        // Waits for the thread: until it has left accept(), the port can still answer one more request.
+        override fun close() {
+            server.close()
+            serving.join()
+        }
     }
 
     @Test fun keepsLastGoodReadingWhenThingsFail() {

@@ -2,7 +2,6 @@ package io.github.darksn0ww.lintel
 
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.shape.CircleShape
 import android.util.Log
 import android.view.KeyEvent
 import androidx.compose.foundation.Image
