@@ -99,7 +99,6 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private val Grey = Color(0xFF2C2C2E)
-private val SideColor = Color(0xFF1C1C1E)
 private val Glass = Color(0x1FFFFFFF) // a tile that is off
 private val Round = Color(0x33FFFFFF) // a button or badge on glass
 private val Dim = Color(0xFFC7C7CC)
